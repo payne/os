@@ -176,6 +176,16 @@
   .btn:disabled { opacity: .45; cursor: default; }
   .q .explain { margin: 10px 0 0 3.2em; }
   .q .explain .md p:first-child { margin-top: 0; }
+  .q .added { color: var(--muted); font-size: 12px; margin: 2px 0 0 3.2em; }
+  .q .added .new { background: var(--accent); color: #fff; font-weight: 700; font-size: 11px; padding: 1px 6px; border-radius: 999px; margin-left: 4px; }
+  .random-maker { color: var(--muted); font-size: 14px; }
+  .random-maker input[type=number] { width: 5em; font: 14px var(--sans); padding: 6px 8px; background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; }
+  .share { background: var(--panel); border: 1px solid var(--accent); border-radius: var(--radius); padding: 12px 14px; margin-bottom: 14px; }
+  .share label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .share .row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .share .row input { flex: 1 1 320px; font: 13px var(--mono); padding: 6px 10px; background: var(--code-bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; }
+  .share a.btn { text-decoration: none; }
+  .share .warn { color: var(--accent); font-size: 13px; margin: 8px 0 0; }
   .group-head .gscore { color: var(--muted); font-size: 13px; margin-left: auto; }
 </style>
 </head>
@@ -443,11 +453,13 @@ function parseQuiz(md) {
   const doc = parseSections(md);
   for (const g of doc.groups) {
     g.questions = g.items.map(it => {
-      const q = { id: it.slug, title: it.title, prompt: [], options: [], answers: [], explain: [] };
+      const q = { id: it.slug, section: g.title, title: it.title, added: '', prompt: [], options: [], answers: [], explain: [] };
       let stage = 0, inFence = false;   // 0 prompt, 1 options, 2 explanation
       for (const line of it.body.split('\n')) {
         if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
         const m = !inFence && line.match(/^\s*[-*]\s+\[([ xX=])\]\s+(.*)$/);
+        const ad = !inFence && stage === 0 && !q.added && line.match(/^\s*Added:\s*(\S.*?)\s*$/i);
+        if (ad) { q.added = ad[1]; continue; }
         if (m && stage < 2) {
           stage = 1;
           if (m[1] === '=') q.answers.push(m[2].replace(/^`(.*)`$/, '$1'));
@@ -470,6 +482,50 @@ const normCmd = s => String(s).trim().replace(/^\$\s+/, '').replace(/\s+/g, ' ')
 const quizKey = id => `quiz:${id}`;
 const loadQuiz = id => { try { return JSON.parse(localStorage.getItem(quizKey(id))) || {}; } catch { return {}; } };
 const saveQuiz = (id, st) => localStorage.setItem(quizKey(id), JSON.stringify(st));
+/* answer history per quiz: [{ q, at, answer, correct, override? }], kept across Retry and Reset */
+const histKey = id => `quiz-history:${id}`;
+const loadHist = id => { try { return JSON.parse(localStorage.getItem(histKey(id))) || []; } catch { return []; } };
+const pushHist = (id, ev) => { const h = loadHist(id); h.push(ev); localStorage.setItem(histKey(id), JSON.stringify(h)); };
+
+const addedMs = q => { const t = Date.parse(q.added); return isNaN(t) ? 0 : t; };
+const fmtAdded = q => {
+  const t = addedMs(q);
+  return t ? new Date(t).toLocaleString(undefined, { year: 'numeric', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
+};
+const answerOf = (q, a) => q.type === 'typed' ? (a.text || '') : (a.pick || []).map(i => q.options[i]?.text);
+
+/* Random quizzes: the URL lists the chosen questions as short hashes of their ids, in order,
+   e.g. #concepts/quiz/r/1x9k2a.0p3fz7… — any browser rebuilds exactly the same quiz from it. */
+const qHash = s => { let h = 0x811c9dc5; for (const ch of s) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0; return h.toString(36); };
+const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const r = new Uint32Array(1); crypto.getRandomValues(r); const j = r[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const randomUrl = (id, code) => `${location.origin}${location.pathname}#${id}/quiz/r/${code}`;
+
+function exportQuiz(id, cfg, all, st, code) {
+  const hist = loadHist(id).filter(ev => !code || ev.set === code), byQ = {};
+  for (const ev of hist) (byQ[ev.q] ||= []).push(ev);
+  const questions = all.filter(q => st[q.id] || byQ[q.id]).map(q => {
+    const a = st[q.id] || {};
+    return {
+      id: q.id, section: q.section, question: q.title, added: q.added || null, type: q.type,
+      ...(q.type === 'typed' ? { accepted: q.answers } : { options: q.options.map(o => o.text), correctOptions: q.options.filter(o => o.right).map(o => o.text) }),
+      current: st[q.id] ? { answer: answerOf(q, a), graded: !!a.graded, correct: a.graded ? !!a.correct : null, override: !!a.override } : null,
+      attempts: (byQ[q.id] || []).length,
+      history: (byQ[q.id] || []).map(({ q: _, ...ev }) => ev),
+    };
+  });
+  const graded = all.filter(q => st[q.id]?.graded);
+  const data = {
+    quiz: id, file: cfg.quiz, exportedAt: new Date().toISOString(),
+    ...(code ? { random: { url: randomUrl(id, code), questionIds: all.map(q => q.id) } } : {}),
+    summary: { questions: all.length, answered: graded.length, right: graded.filter(q => st[q.id].correct).length, attempts: hist.length },
+    questions,
+    history: hist,
+  };
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const link = Object.assign(document.createElement('a'), { href: url, download: `quiz-${id}${code ? '-random' : ''}-${new Date().toISOString().slice(0, 10)}.json` });
+  document.body.appendChild(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
 
 function gradeQ(q, a) {
   if (!a) return false;
@@ -479,36 +535,64 @@ function gradeQ(q, a) {
   return want.length === got.length && want.every((v, i) => v === got[i]);
 }
 
-const quizFilter = {};
+const quizFilter = {}, quizOrder = {};
 
-async function showQuiz(app, id) {
+async function showQuiz(app, id, code = '') {
   const cfg = DOCS[id];
   let doc;
   try { doc = parseQuiz(await load(cfg.quiz)); }
   catch (e) { app.innerHTML = errorBox(e); return; }
-  const st = loadQuiz(id);
+  const full = doc.groups.flatMap(g => g.questions);
+  let missing = 0;
+  if (code) {   // random quiz: only the questions in the link, in the link's order, as one list
+    const byHash = new Map(full.map(q => [qHash(q.id), q]));
+    const hashes = code.split('.').filter(Boolean);
+    const picked = [...new Set(hashes)].map(h => byHash.get(h)).filter(Boolean);
+    missing = hashes.length - picked.length;
+    doc.groups = [{ title: 'Random quiz', slug: 'random', questions: picked }];
+  }
+  const sk = code ? `${id}:r:${qHash(code)}` : id;   // random quizzes keep their own answers
+  const st = loadQuiz(sk);
   const all = doc.groups.flatMap(g => g.questions);
   // drop saved answers for questions that no longer exist
   for (const k of Object.keys(st)) if (!all.some(q => q.id === k)) delete st[k];
 
   app.innerHTML = `
     ${subtabs(id, 'quiz')}
-    <section class="hero"><h1>${esc(doc.title || cfg.title + ' Quiz')}</h1>
+    <section class="hero"><h1>${code ? `Random ${esc(cfg.title)} Quiz — ${all.length} question${all.length === 1 ? '' : 's'}` : esc(doc.title || cfg.title + ' Quiz')}</h1>
       <p>Graded in your browser; answers are saved in this browser's localStorage. ${openLink(cfg.quiz, '', 'Quiz file')}</p></section>
+    ${code ? `<div class="share">
+        <label for="qz-url">Share this quiz — the link opens exactly these questions, in this order, in any browser:</label>
+        <div class="row"><input id="qz-url" type="text" readonly value="${esc(randomUrl(id, code))}">
+          <button class="btn primary" id="qz-copy">Copy link</button>
+          <a class="btn" href="#${id}/quiz">Full quiz</a></div>
+        ${missing ? `<p class="warn">${missing} question${missing === 1 ? '' : 's'} in this link no longer exist${missing === 1 ? 's' : ''} in ${esc(cfg.quiz)} (removed or renamed) and ${missing === 1 ? 'was' : 'were'} skipped.</p>` : ''}
+      </div>` : ''}
+    <div class="toolbar random-maker">
+      <span>Random quiz of</span>
+      <input id="qz-n" type="number" min="1" max="${full.length}" value="${Math.min(10, full.length)}">
+      <span>questions (of ${full.length})</span>
+      <button class="btn primary" id="qz-make">${code ? 'New random quiz' : 'Make random quiz'}</button>
+    </div>
     <div class="toolbar">
       <select id="qz-filter">
-        ${[['all', 'All questions'], ['todo', 'Not answered yet'], ['wrong', 'Wrong'], ['right', 'Right']]
+        ${[['all', 'All questions'], ['todo', 'Not answered yet'], ['wrong', 'Wrong'], ['right', 'Right'], ['new7', 'Added in last 7 days'], ['new30', 'Added in last 30 days']]
           .map(([v, l]) => `<option value="${v}" ${v === (quizFilter[id] || 'all') ? 'selected' : ''}>${l}</option>`).join('')}
       </select>
-      <select id="qz-jump"><option value="">Jump to section…</option>${doc.groups.map(g => `<option value="qz-${g.slug}">${esc(g.title)}</option>`).join('')}</select>
+      <select id="qz-order">
+        ${[['file', 'File order'], ['newest', 'Newest first'], ['oldest', 'Oldest first']]
+          .map(([v, l]) => `<option value="${v}" ${v === (quizOrder[id] || 'file') ? 'selected' : ''}>${l}</option>`).join('')}
+      </select>
+      <select id="qz-jump" ${code ? 'hidden' : ''}><option value="">Jump to section…</option>${doc.groups.map(g => `<option value="qz-${g.slug}">${esc(g.title)}</option>`).join('')}</select>
       <button class="btn" id="qz-retry">Retry wrong</button>
       <button class="btn" id="qz-reset">Reset progress</button>
+      <button class="btn" id="qz-export" title="Download answered questions and answer history as JSON">Export JSON</button>
       <span class="count" id="qz-score"></span>
     </div>
     <div class="progress" id="qz-bar"><span class="ok"></span><span class="bad"></span></div>
-    <div id="qz-intro" class="intro"></div>
+    ${code ? '' : '<div id="qz-intro" class="intro"></div>'}
     <div id="qz-body"></div>`;
-  if (doc.intro) $('#qz-intro').appendChild(renderMd(doc.intro));
+  if (doc.intro && !code) $('#qz-intro').appendChild(renderMd(doc.intro));
 
   const body = $('#qz-body');
   const cards = [];   // { q, el, group }
@@ -535,7 +619,9 @@ async function showQuiz(app, id) {
     const f = quizFilter[id] || 'all';
     for (const c of cards) {
       const a = st[c.q.id];
-      c.el.hidden = !(f === 'all' || (f === 'todo' && !a?.graded) || (f === 'wrong' && a?.graded && !a.correct) || (f === 'right' && a?.graded && a.correct));
+      const age = Date.now() - addedMs(c.q), days = f === 'new7' ? 7 : f === 'new30' ? 30 : 0;
+      c.el.hidden = !(f === 'all' || (f === 'todo' && !a?.graded) || (f === 'wrong' && a?.graded && !a.correct) || (f === 'right' && a?.graded && a.correct)
+        || (days && addedMs(c.q) && age <= days * 864e5));
     }
     for (const g of doc.groups) g.el.hidden = cards.filter(c => c.g === g).every(c => c.el.hidden);
   };
@@ -559,6 +645,7 @@ async function showQuiz(app, id) {
     el.innerHTML = `
       <div class="qhead"><span class="qnum">${c.n}.</span><span class="qtext">${inline(q.title)}</span>
         <span class="badge">${done ? (a.correct ? '✓ Right' : '✗ Wrong') : ''}</span></div>
+      ${q.added || code ? `<div class="added" title="Added ${esc(q.added)}">${code ? esc(q.section) + (q.added ? ' · ' : '') : ''}${q.added ? 'Added ' + esc(fmtAdded(q) || q.added) : ''}${Date.now() - addedMs(q) <= 7 * 864e5 ? ' <span class="new">New</span>' : ''}</div>` : ''}
       ${q.type === 'multi' ? '<div class="hint">Select all that apply.</div>' : q.type === 'typed' ? '<div class="hint">Type the command, then press Enter or Check.</div>' : ''}
       ${q.prompt ? '<div class="explain prompt"></div>' : ''}
       <div class="opts">${opts}</div>
@@ -576,30 +663,55 @@ async function showQuiz(app, id) {
 
     el.querySelectorAll('.opts input[type=radio], .opts input[type=checkbox]').forEach(inp => inp.addEventListener('change', () => {
       a.pick = [...el.querySelectorAll('.opts input:checked')].map(x => +x.value);
-      st[q.id] = a; saveQuiz(id, st); sync();
+      st[q.id] = a; saveQuiz(sk, st); sync();
     }));
     const typed = el.querySelector('.typed');
     if (typed && !done) {
-      typed.addEventListener('input', () => { a.text = typed.value; st[q.id] = a; saveQuiz(id, st); sync(); });
+      typed.addEventListener('input', () => { a.text = typed.value; st[q.id] = a; saveQuiz(sk, st); sync(); });
       typed.addEventListener('keydown', e => { if (e.key === 'Enter' && !checkBtn.disabled) checkBtn.click(); });
     }
     el.querySelector('.actions').addEventListener('click', e => {
       const act = e.target.dataset.act; if (!act) return;
       if (act === 'check') { a.graded = true; a.override = false; a.correct = gradeQ(q, a); }
       if (act === 'override') { a.override = true; a.correct = true; }
+      if (act === 'check' || act === 'override')
+        pushHist(id, { q: q.id, ...(code ? { set: code } : {}), at: new Date().toISOString(), answer: answerOf(q, a), correct: a.correct, ...(act === 'override' ? { override: true } : {}) });
       if (act === 'retry') { delete st[q.id]; draw(c); summary(); el.querySelector('input')?.focus(); return; }
-      st[q.id] = a; saveQuiz(id, st); draw(c); summary();
+      st[q.id] = a; saveQuiz(sk, st); draw(c); summary();
     });
   };
 
+  const order = () => {
+    const o = quizOrder[id] || 'file', sign = o === 'oldest' ? 1 : -1;
+    const sorted = o === 'file' ? cards : [...cards].sort((x, y) => sign * (addedMs(x.q) - addedMs(y.q)) || x.n - y.n);
+    // sections follow their newest question (newest first) or oldest question (oldest first)
+    const key = g => o === 'newest' ? Math.max(...g.questions.map(addedMs)) : Math.min(...g.questions.map(addedMs));
+    const groups = o === 'file' ? doc.groups : [...doc.groups].sort((x, y) => sign * (key(x) - key(y)));
+    for (const g of groups) body.appendChild(g.el);
+    for (const c of sorted) c.g.el.appendChild(c.el);
+  };
+
   cards.forEach(draw);
+  order();
   summary();
 
   $('#qz-filter').addEventListener('change', e => { quizFilter[id] = e.target.value; summary(); });
+  $('#qz-order').addEventListener('change', e => { quizOrder[id] = e.target.value; order(); });
+  $('#qz-export').addEventListener('click', () => exportQuiz(id, cfg, all, st, code));
+  $('#qz-make').addEventListener('click', () => {
+    const n = Math.max(1, Math.min(full.length, parseInt($('#qz-n').value, 10) || 0));
+    location.hash = `${id}/quiz/r/${shuffle(full).slice(0, n).map(q => qHash(q.id)).join('.')}`;
+  });
+  $('#qz-n').addEventListener('keydown', e => { if (e.key === 'Enter') $('#qz-make').click(); });
+  $('#qz-copy')?.addEventListener('click', async e => {
+    const inp = $('#qz-url');
+    try { await navigator.clipboard.writeText(inp.value); } catch { inp.select(); document.execCommand('copy'); }
+    e.target.textContent = 'Copied!'; setTimeout(() => { e.target.textContent = 'Copy link'; }, 1500);
+  });
   $('#qz-jump').addEventListener('change', e => { if (e.target.value) document.getElementById(e.target.value)?.scrollIntoView({ behavior: 'smooth' }); e.target.value = ''; });
   $('#qz-retry').addEventListener('click', () => {
     for (const c of cards) if (st[c.q.id]?.graded && !st[c.q.id].correct) { delete st[c.q.id]; draw(c); }
-    saveQuiz(id, st); summary();
+    saveQuiz(sk, st); summary();
   });
   let armed;
   $('#qz-reset').addEventListener('click', e => {
@@ -609,8 +721,8 @@ async function showQuiz(app, id) {
       return;
     }
     clearTimeout(armed); armed = null;
-    localStorage.removeItem(quizKey(id));
-    showQuiz(app, id);
+    localStorage.removeItem(quizKey(sk));
+    showQuiz(app, id, code);
   });
 }
 
@@ -639,11 +751,11 @@ async function showViewer(app, file, slug) {
 /* ---------- Shell: tabs, routing, theme ---------- */
 const app = $('#app');
 function route() {
-  const [id, sub] = (location.hash.slice(1) || 'bookmarks').split('/');
+  const [id, sub, mode, code] = (location.hash.slice(1) || 'bookmarks').split('/');
   const tab = TABS.find(t => t.id === id) ? id : 'bookmarks';
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.id === tab));
   if (tab === 'bookmarks') showBookmarks(app);
-  else if (sub === 'quiz' && DOCS[tab].quiz) showQuiz(app, tab);
+  else if (sub === 'quiz' && DOCS[tab].quiz) showQuiz(app, tab, mode === 'r' ? code || '' : '');
   else showDoc(app, tab);
 }
 

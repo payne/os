@@ -66,3 +66,29 @@ Every interaction with Claude in this repo, oldest first. Claude appends a new `
 - `index.html`: new `Log` tab (`#people`) after `Claude Log`, rendering `log.md`; both log tabs (and their whole-file "Open ↗" view) show entries newest first via a `reverse: true` flag in `DOCS`. The files themselves stay oldest-first, with new entries appended at the bottom.
 - Created `log.md`, noting it is written by people, not agents.
 - `CLAUDE.md`: added `log.md` to the repo layout and noted that Claude must not write to it.
+
+## 2026-12-06 — Timestamped quiz questions and JSON export
+
+### Prompt
+> All quiz questions should be datetime stamped so that when more are added it is easy to tell which are new.   Create a way in each quiz to export questions answered and answer history as json.
+
+### Response
+- Every question in `concepts-quiz.md` and `commands-quiz.md` now has an `Added: <ISO 8601 date-time>` line right under its `###` heading. Existing questions use the time of the commit that added them (`2026-12-06T19:54:51-06:00`). Each file's intro explains the format.
+- `index.html`: shows "Added <date>" on each question card, with a **New** badge for questions added in the last 7 days. New filters (*Added in last 7 days*, *Added in last 30 days*) and an order selector (*File order / Newest first / Oldest first*).
+- `index.html`: every Check and "Count as correct" is now recorded in an answer history (`localStorage` key `quiz-history:<doc id>`). History is kept when you use Try again, Retry wrong or Reset progress.
+- `index.html`: an **Export JSON** button in each quiz downloads `quiz-<id>-<date>.json` with a summary, each answered question (section, text, added stamp, options/accepted answers, current answer, attempt count, its history) and the full history log.
+- `CLAUDE.md`: new questions must get an `Added:` stamp; documented the history key and export.
+- Tested in headless Chromium: stamps render, filters and ordering work, history records wrong-then-right attempts and typed answers, export JSON is correct.
+- Files: `index.html`, `concepts-quiz.md`, `commands-quiz.md`, `CLAUDE.md`, `claude-log.md`.
+
+## 2026-12-06 — Random quizzes with shareable links
+
+### Prompt
+> For both connecpt and command quizzes make a random quiz of X questions where X is chosen by the user. The output should be a quiz with that many questions along with an unique shareable URL that allows the exact same quiz to happen in another browser
+
+### Response
+- Both quiz pages now have a "Random quiz of [X] questions" box with a **Make random quiz** button. X can be anything from 1 to the number of questions (default 10). It picks X questions at random, in random order.
+- A random quiz opens at `#concepts/quiz/r/<code>` or `#commands/quiz/r/<code>`. The code lists a short hash of each chosen question's id, in order, so the link opens exactly the same questions in the same order in any browser. The page shows the link with a **Copy link** button, a **Full quiz** link, and a **New random quiz** button. Each card shows the question's section.
+- Each random quiz keeps its own answers (`quiz:<id>:r:<hash>`), separate from the full quiz. Its history entries go to the same `quiz-history:<id>` tagged with `set`. In a random quiz, Export JSON exports just that quiz, including its share URL. If a question in a link was later removed or renamed, the page says how many were skipped.
+- Tested in two separate headless Chromium profiles: a link made in one profile opened the same 5 questions in the same order in the other, for both quizzes. Answers didn't carry over between random and full quizzes, history was tagged, and the skipped-question warning appeared.
+- Files: `index.html`, `CLAUDE.md`, `claude-log.md`.
