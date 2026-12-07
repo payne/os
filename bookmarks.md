@@ -26,3 +26,6 @@ Columns: **Title | URL | Category | Tags | Added | Notes**. Tags are comma-separ
 | Operator Lifecycle Manager | https://olm.operatorframework.io/ | Tools | operators, olm | 2026-12-06 | Subscriptions, CSVs, InstallPlans |
 | MetalLB | https://metallb.universe.tf/ | Tools | networking, loadbalancer, metallb | 2026-12-06 | LoadBalancer services on bare metal |
 | OpenShift CLI source (oc) | https://github.com/openshift/oc | Reference | cli, source | 2026-12-06 | |
+| Matt N3PAY pinboard | https://pinboard.in/u:payne/t:openshift/ | Bookmarks | n3pay | 2026-12-06 | | 
+| SnowOps Night Shift Game | https://play.snowops.net/ | Game | n3pay game | 2026-12-06 | | 
+| CertDepot EX280 Quiz | https://www.certdepot.net/openshift-ex280-quiz/ | Quiz | n3pay quiz | 2026-12-06 | |
