@@ -35,3 +35,16 @@ Every interaction with Claude in this repo, oldest first. Claude appends a new `
 - Added a CSS-only "Fork me on GitHub" ribbon fixed to the top-right corner of the site, linking to https://github.com/payne/os (from the git remote).
 - Hidden on narrow screens (≤600px) so it doesn't cover the header on mobile.
 - Files changed: `index.html`, `claude-log.md`
+
+## 2026-12-06 — Quizzes for concepts and commands
+
+### Prompt
+> Under both concepts and commands add a quiz that gets graded in the browser and uses localstorage to save progress.
+
+### Response
+- Added a **Notes | Quiz** switch on the Concepts and Commands tabs (`#concepts/quiz`, `#commands/quiz`).
+- Questions live in Markdown so they're easy to edit: `concepts-quiz.md` (47 multiple-choice / select-all questions) and `commands-quiz.md` (48 questions, about half "type the command" with accepted answers, the rest multiple choice). `##` = domain, `###` = question, `- [ ]`/`- [x]` options, `- [=]` accepted typed answers, explanation after the options.
+- Grading happens in the browser: per-question Check, right/wrong colouring, explanation, accepted answers for typed questions, and "Count as correct" when a typed command is right but written differently. Typed answers ignore extra spaces and a leading `$ `.
+- Progress (selections, typed text, results) is saved in `localStorage` (`quiz:concepts`, `quiz:commands`) and restored on reload. Score and progress bar, per-domain scores, filter (all / not answered / wrong / right), jump to section, Retry wrong, and Reset progress (click twice to confirm).
+- Tested in headless Chromium: grading, override, select-all, persistence across reload, filter, retry and reset.
+- Files: `index.html`, `concepts-quiz.md`, `commands-quiz.md` (new), `CLAUDE.md`, `README.md`, `claude-log.md`.
