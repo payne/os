@@ -185,6 +185,9 @@
   .share .row { display: flex; gap: 8px; flex-wrap: wrap; }
   .share .row input { flex: 1 1 320px; font: 13px var(--mono); padding: 6px 10px; background: var(--code-bg); color: var(--text); border: 1px solid var(--border); border-radius: 8px; }
   .share a.btn { text-decoration: none; }
+  .q .qhead .qlink { font-weight: 400; font-size: 12px; color: var(--muted); text-decoration: none; white-space: nowrap; }
+  .q .qhead .qlink:hover { color: var(--accent); }
+  .share .src { font: 13px var(--mono); color: var(--muted); margin: 0 0 8px; word-break: break-all; }
   .share .warn { color: var(--accent); font-size: 13px; margin: 8px 0 0; }
   .group-head .gscore { color: var(--muted); font-size: 13px; margin-left: auto; }
 </style>
@@ -260,17 +263,18 @@ function renderMd(md) {
 /* Split a Markdown document into { title, intro, groups:[{title, slug, raw, body, items:[{title, slug, raw}]}] } using ## and ### headings (ignoring code fences). */
 function parseSections(md) {
   const doc = { title: '', intro: [], groups: [] };
-  let group = null, item = null, inFence = false;
+  let group = null, item = null, inFence = false, ln = 0;
   for (const line of md.split('\n')) {
+    ln++;
     if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
     const h = !inFence && line.match(/^(#{1,3})\s+(.*?)\s*#*\s*$/);
     if (h && h[1] === '#' && !doc.title && !group) { doc.title = h[2]; continue; }
     if (h && h[1] === '##') {
-      group = { title: h[2], slug: slugify(h[2]), body: [], items: [] };
+      group = { title: h[2], slug: slugify(h[2]), line: ln, body: [], items: [] };
       item = null; doc.groups.push(group); continue;
     }
     if (h && h[1] === '###' && group) {
-      item = { title: h[2], slug: `${group.slug}--${slugify(h[2])}`, body: [] };
+      item = { title: h[2], slug: `${group.slug}--${slugify(h[2])}`, line: ln, body: [] };
       group.items.push(item); continue;
     }
     (item ? item.body : group ? group.body : doc.intro).push(line);
@@ -453,7 +457,7 @@ function parseQuiz(md) {
   const doc = parseSections(md);
   for (const g of doc.groups) {
     g.questions = g.items.map(it => {
-      const q = { id: it.slug, section: g.title, title: it.title, added: '', prompt: [], options: [], answers: [], explain: [] };
+      const q = { id: it.slug, section: g.title, title: it.title, line: it.line, raw: it.raw, added: '', prompt: [], options: [], answers: [], explain: [] };
       let stage = 0, inFence = false;   // 0 prompt, 1 options, 2 explanation
       for (const line of it.body.split('\n')) {
         if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
@@ -520,6 +524,11 @@ function decodeCode(full, code) {
 }
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const r = new Uint32Array(1); crypto.getRandomValues(r); const j = r[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const randomUrl = (id, code) => `${location.origin}${location.pathname}#${id}/quiz/r/${code}`;
+/* One question on its own page: #<doc id>/quiz/q/<question id>, where the id is "<section slug>--<question slug>",
+   so the link itself says which ## / ### heading to search for in the quiz file. */
+const questionUrl = (id, qid) => `${location.origin}${location.pathname}#${id}/quiz/q/${qid}`;
+const ghBlob = (file, line) => `https://github.com/${REPO}/blob/main/${file}${line ? `#L${line}` : ''}`;
+const ghEdit = file => `https://github.com/${REPO}/edit/main/${file}`;
 
 function exportQuiz(id, cfg, all, st, code) {
   const hist = loadHist(id).filter(ev => !code || ev.set === code), byQ = {};
@@ -558,7 +567,7 @@ function gradeQ(q, a) {
 
 const quizFilter = {}, quizOrder = {};
 
-async function showQuiz(app, id, code = '') {
+async function showQuiz(app, id, code = '', only = '') {
   const cfg = DOCS[id];
   let doc;
   try { doc = parseQuiz(await load(cfg.quiz)); }
@@ -571,13 +580,33 @@ async function showQuiz(app, id, code = '') {
     missing = hashes.length - picked.length;
     doc.groups = [{ title: 'Random quiz', slug: 'random', questions: picked }];
   }
+  const one = only && full.find(q => q.id === only);   // single-question page
+  if (only) doc.groups = one ? [{ title: one.section, slug: 'one', questions: [one] }] : [];
   const sk = code ? `${id}:r:${qHash(code)}` : id;   // random quizzes keep their own answers
   const st = loadQuiz(sk);
   const all = doc.groups.flatMap(g => g.questions);
   // drop saved answers for questions that no longer exist
   for (const k of Object.keys(st)) if (!all.some(q => q.id === k)) delete st[k];
 
-  app.innerHTML = `
+  if (only) document.title = `${one ? one.title.replace(/[`*_]/g, '') : 'Question not found'} — ${cfg.title} Quiz`;
+  app.innerHTML = only ? `
+    ${subtabs(id, 'quiz')}
+    <section class="hero"><h1>${one ? esc(one.section) : 'Question not found'}</h1>
+      <p>${one ? `One question from the ${esc(cfg.title)} quiz. Answers here count toward the full quiz.` : `No question with the id <code>${esc(only)}</code> in ${esc(cfg.quiz)} — it may have been renamed or removed.`}
+        <a class="btn" href="#${id}/quiz">Full quiz</a></p></section>
+    ${one ? `<div class="share">
+        <label for="qz-url">Link to this question:</label>
+        <div class="row"><input id="qz-url" type="text" readonly value="${esc(questionUrl(id, one.id))}">
+          <button class="btn primary" id="qz-copy">Copy link</button></div>
+        <label style="margin-top:10px">Source — to fix this question, edit the <code>###</code> heading below in <code>${esc(cfg.quiz)}</code>:</label>
+        <p class="src">${esc(cfg.quiz)}:${one.line} › ## ${esc(one.section)} › ### ${esc(one.title)}</p>
+        <div class="row">
+          <a class="btn" href="${ghBlob(cfg.quiz, one.line)}" target="_blank" rel="noopener">View on GitHub (line ${one.line}) ↗</a>
+          <a class="btn" href="${ghEdit(cfg.quiz)}" target="_blank" rel="noopener">Edit on GitHub ↗</a>
+          <a class="btn" href="${viewerUrl(cfg.quiz, one.id)}" target="_blank" rel="noopener">Markdown ↗</a>
+          <button class="btn" id="qz-copy-md">Copy Markdown</button></div>
+      </div>` : ''}
+    <div id="qz-body"></div>` : `
     ${subtabs(id, 'quiz')}
     <section class="hero"><h1>${code ? `Random ${esc(cfg.title)} Quiz — ${all.length} question${all.length === 1 ? '' : 's'}` : esc(doc.title || cfg.title + ' Quiz')}</h1>
       <p>Graded in your browser; answers are saved in this browser's localStorage. ${openLink(cfg.quiz, '', 'Quiz file')}</p></section>
@@ -612,7 +641,7 @@ async function showQuiz(app, id, code = '') {
     <div class="progress" id="qz-bar"><span class="ok"></span><span class="bad"></span></div>
     ${code ? '' : '<div id="qz-intro" class="intro"></div>'}
     <div id="qz-body"></div>`;
-  if (doc.intro && !code) $('#qz-intro').appendChild(renderMd(doc.intro));
+  if (doc.intro && !code && !only) $('#qz-intro').appendChild(renderMd(doc.intro));
 
   const body = $('#qz-body');
   const cards = [];   // { q, el, group }
@@ -629,14 +658,14 @@ async function showQuiz(app, id, code = '') {
   const summary = () => {
     const done = all.filter(q => st[q.id]?.graded), right = done.filter(q => st[q.id].correct);
     const pct = done.length ? Math.round(100 * right.length / done.length) : 0;
-    $('#qz-score').textContent = `${done.length}/${all.length} answered · ${right.length} right${done.length ? ` (${pct}%)` : ''}`;
-    $('#qz-bar .ok').style.width = `${100 * right.length / all.length}%`;
-    $('#qz-bar .bad').style.width = `${100 * (done.length - right.length) / all.length}%`;
+    if (!only) $('#qz-score').textContent = `${done.length}/${all.length} answered · ${right.length} right${done.length ? ` (${pct}%)` : ''}`;
+    if (!only) $('#qz-bar .ok').style.width = `${100 * right.length / all.length}%`;
+    if (!only) $('#qz-bar .bad').style.width = `${100 * (done.length - right.length) / all.length}%`;
     for (const g of doc.groups) {
       const d = g.questions.filter(q => st[q.id]?.graded);
       g.scoreEl.textContent = `${d.filter(q => st[q.id].correct).length}/${g.questions.length} right`;
     }
-    const f = quizFilter[id] || 'all';
+    const f = only ? 'all' : quizFilter[id] || 'all';
     for (const c of cards) {
       const a = st[c.q.id];
       const age = Date.now() - addedMs(c.q), days = f === 'new7' ? 7 : f === 'new30' ? 30 : 0;
@@ -664,7 +693,8 @@ async function showQuiz(app, id, code = '') {
     }
     el.innerHTML = `
       <div class="qhead"><span class="qnum">${c.n}.</span><span class="qtext">${inline(q.title)}</span>
-        <span class="badge">${done ? (a.correct ? '✓ Right' : '✗ Wrong') : ''}</span></div>
+        <span class="badge">${done ? (a.correct ? '✓ Right' : '✗ Wrong') : ''}</span>
+        ${only ? '' : `<a class="qlink" href="#${id}/quiz/q/${esc(q.id)}" target="_blank" rel="noopener" title="Open this question on its own page (with its source line, to fix it)">🔗 ${esc(cfg.quiz)}:${q.line}</a>`}</div>
       ${q.added || code ? `<div class="added" title="Added ${esc(q.added)}">${code ? esc(q.section) + (q.added ? ' · ' : '') : ''}${q.added ? 'Added ' + esc(fmtAdded(q) || q.added) : ''}${Date.now() - addedMs(q) <= 7 * 864e5 ? ' <span class="new">New</span>' : ''}</div>` : ''}
       ${q.type === 'multi' ? '<div class="hint">Select all that apply.</div>' : q.type === 'typed' ? '<div class="hint">Type the command, then press Enter or Check.</div>' : ''}
       ${q.prompt ? '<div class="explain prompt"></div>' : ''}
@@ -715,26 +745,30 @@ async function showQuiz(app, id, code = '') {
   order();
   summary();
 
-  $('#qz-filter').addEventListener('change', e => { quizFilter[id] = e.target.value; summary(); });
-  $('#qz-order').addEventListener('change', e => { quizOrder[id] = e.target.value; order(); });
-  $('#qz-export').addEventListener('click', () => exportQuiz(id, cfg, all, st, code));
-  $('#qz-make').addEventListener('click', () => {
+  $('#qz-filter')?.addEventListener('change', e => { quizFilter[id] = e.target.value; summary(); });
+  $('#qz-order')?.addEventListener('change', e => { quizOrder[id] = e.target.value; order(); });
+  $('#qz-export')?.addEventListener('click', () => exportQuiz(id, cfg, all, st, code));
+  $('#qz-make')?.addEventListener('click', () => {
     const n = Math.max(1, Math.min(full.length, parseInt($('#qz-n').value, 10) || 0));
     location.hash = `${id}/quiz/r/${makeCode(full, shuffle(full).slice(0, n))}`;
   });
-  $('#qz-n').addEventListener('keydown', e => { if (e.key === 'Enter') $('#qz-make').click(); });
+  $('#qz-n')?.addEventListener('keydown', e => { if (e.key === 'Enter') $('#qz-make').click(); });
+  $('#qz-copy-md')?.addEventListener('click', async e => {
+    await navigator.clipboard.writeText(one.raw);
+    e.target.textContent = 'Copied!'; setTimeout(() => { e.target.textContent = 'Copy Markdown'; }, 1500);
+  });
   $('#qz-copy')?.addEventListener('click', async e => {
     const inp = $('#qz-url');
     try { await navigator.clipboard.writeText(inp.value); } catch { inp.select(); document.execCommand('copy'); }
     e.target.textContent = 'Copied!'; setTimeout(() => { e.target.textContent = 'Copy link'; }, 1500);
   });
-  $('#qz-jump').addEventListener('change', e => { if (e.target.value) document.getElementById(e.target.value)?.scrollIntoView({ behavior: 'smooth' }); e.target.value = ''; });
-  $('#qz-retry').addEventListener('click', () => {
+  $('#qz-jump')?.addEventListener('change', e => { if (e.target.value) document.getElementById(e.target.value)?.scrollIntoView({ behavior: 'smooth' }); e.target.value = ''; });
+  $('#qz-retry')?.addEventListener('click', () => {
     for (const c of cards) if (st[c.q.id]?.graded && !st[c.q.id].correct) { delete st[c.q.id]; draw(c); }
     saveQuiz(sk, st); summary();
   });
   let armed;
-  $('#qz-reset').addEventListener('click', e => {
+  $('#qz-reset')?.addEventListener('click', e => {
     if (!armed) {   // two-click confirm instead of a blocking dialog
       e.target.textContent = 'Click again to erase all answers';
       armed = setTimeout(() => { armed = null; e.target.textContent = 'Reset progress'; }, 3000);
@@ -742,7 +776,7 @@ async function showQuiz(app, id, code = '') {
     }
     clearTimeout(armed); armed = null;
     localStorage.removeItem(quizKey(sk));
-    showQuiz(app, id, code);
+    showQuiz(app, id, code, only);
   });
 }
 
@@ -770,12 +804,14 @@ async function showViewer(app, file, slug) {
 
 /* ---------- Shell: tabs, routing, theme ---------- */
 const app = $('#app');
+const baseTitle = document.title;
 function route() {
+  document.title = baseTitle;
   const [id, sub, mode, code] = (location.hash.slice(1) || 'bookmarks').split('/');
   const tab = TABS.find(t => t.id === id) ? id : 'bookmarks';
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.id === tab));
   if (tab === 'bookmarks') showBookmarks(app);
-  else if (sub === 'quiz' && DOCS[tab].quiz) showQuiz(app, tab, mode === 'r' ? code || '' : '');
+  else if (sub === 'quiz' && DOCS[tab].quiz) showQuiz(app, tab, mode === 'r' ? code || '' : '', mode === 'q' ? code || '' : '');
   else showDoc(app, tab);
 }
 

@@ -104,3 +104,16 @@ Every interaction with Claude in this repo, oldest first. Claude appends a new `
 - If a picked question's 3 characters clash with another question's, **Make random quiz** falls back to the old dotted format. Old links still open: the example link above resolves all 10 questions.
 - Checked in Node against both quiz files: all 47 and all 48 short hashes are unique, new codes decode correctly, and the old link resolves 10 of 10.
 - Files: `index.html`, `CLAUDE.md`, `claude-log.md`.
+
+## 2026-12-06 — A link and page for each quiz question
+
+### Prompt
+> each question should have a unique link to open the question in its own page.  The link should make it easy to find and edit the question should a problem be found.
+
+### Response
+- Every quiz question now has a `🔗 <quiz file>:<line>` link, e.g. `🔗 concepts-quiz.md:11`, in its header. It opens the question in a new tab at `#<doc>/quiz/q/<section slug>--<question slug>`, e.g. `#concepts/quiz/q/cluster-fundamentals--what-is-an-openshift-project`.
+- The URL is readable: it names the `##` section and the `###` heading. The single-question page shows the source as `file:line › ## section › ### question`, plus **View on GitHub** (jumps to the line), **Edit on GitHub**, **Markdown** (the raw question) and **Copy Markdown** buttons, and a copyable link.
+- The question can be answered on that page, and the answer counts toward the full quiz's saved progress. An unknown id shows "Question not found" with a link back to the full quiz.
+- `parseSections` now records each heading's line number.
+- Checked in Chrome on a local server: 47 + 48 links, correct line numbers, the single page and the not-found page.
+- Files: `index.html`, `CLAUDE.md`, `claude-log.md`.
