@@ -495,8 +495,29 @@ const fmtAdded = q => {
 const answerOf = (q, a) => q.type === 'typed' ? (a.text || '') : (a.pick || []).map(i => q.options[i]?.text);
 
 /* Random quizzes: the URL lists the chosen questions as short hashes of their ids, in order,
-   e.g. #concepts/quiz/r/1x9k2a.0p3fz7… — any browser rebuilds exactly the same quiz from it. */
-const qHash = s => { let h = 0x811c9dc5; for (const ch of s) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0; return h.toString(36); };
+   e.g. #concepts/quiz/r/Ab3x_Q9kz… — any browser rebuilds exactly the same quiz from it.
+   Each question is 3 base64url characters (the top 18 bits of its FNV-1a hash), no separators.
+   Older links used full base36 hashes joined by '.' (e.g. 1x9k2a.0p3fz7) and still open. */
+const fnv = s => { let h = 0x811c9dc5; for (const ch of s) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193) >>> 0; return h; };
+const qHash = s => fnv(s).toString(36);   // legacy link format; also names random quizzes' storage keys
+const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+const qShort = s => { const h = fnv(s) >>> 14; return B64[h >> 12] + B64[(h >> 6) & 63] + B64[h & 63]; };
+// a short code is safe to use only if no other question shares a picked question's 3 characters
+function makeCode(full, picked) {
+  const count = new Map();
+  for (const q of full) count.set(qShort(q.id), (count.get(qShort(q.id)) || 0) + 1);
+  return picked.every(q => count.get(qShort(q.id)) === 1)
+    ? picked.map(q => qShort(q.id)).join('')
+    : picked.map(q => qHash(q.id)).join('.');
+}
+function decodeCode(full, code) {
+  if (!code.includes('.') && code.length % 3 === 0) {
+    const byShort = new Map(full.map(q => [qShort(q.id), q]));
+    const hashes = code.match(/.{3}/g);
+    if (hashes.some(h => byShort.has(h))) return { hashes, byHash: byShort };
+  }
+  return { hashes: code.split('.').filter(Boolean), byHash: new Map(full.map(q => [qHash(q.id), q])) };
+}
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const r = new Uint32Array(1); crypto.getRandomValues(r); const j = r[0] % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const randomUrl = (id, code) => `${location.origin}${location.pathname}#${id}/quiz/r/${code}`;
 
@@ -545,8 +566,7 @@ async function showQuiz(app, id, code = '') {
   const full = doc.groups.flatMap(g => g.questions);
   let missing = 0;
   if (code) {   // random quiz: only the questions in the link, in the link's order, as one list
-    const byHash = new Map(full.map(q => [qHash(q.id), q]));
-    const hashes = code.split('.').filter(Boolean);
+    const { hashes, byHash } = decodeCode(full, code);
     const picked = [...new Set(hashes)].map(h => byHash.get(h)).filter(Boolean);
     missing = hashes.length - picked.length;
     doc.groups = [{ title: 'Random quiz', slug: 'random', questions: picked }];
@@ -700,7 +720,7 @@ async function showQuiz(app, id, code = '') {
   $('#qz-export').addEventListener('click', () => exportQuiz(id, cfg, all, st, code));
   $('#qz-make').addEventListener('click', () => {
     const n = Math.max(1, Math.min(full.length, parseInt($('#qz-n').value, 10) || 0));
-    location.hash = `${id}/quiz/r/${shuffle(full).slice(0, n).map(q => qHash(q.id)).join('.')}`;
+    location.hash = `${id}/quiz/r/${makeCode(full, shuffle(full).slice(0, n))}`;
   });
   $('#qz-n').addEventListener('keydown', e => { if (e.key === 'Enter') $('#qz-make').click(); });
   $('#qz-copy')?.addEventListener('click', async e => {

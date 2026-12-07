@@ -92,3 +92,15 @@ Every interaction with Claude in this repo, oldest first. Claude appends a new `
 - Each random quiz keeps its own answers (`quiz:<id>:r:<hash>`), separate from the full quiz. Its history entries go to the same `quiz-history:<id>` tagged with `set`. In a random quiz, Export JSON exports just that quiz, including its share URL. If a question in a link was later removed or renamed, the page says how many were skipped.
 - Tested in two separate headless Chromium profiles: a link made in one profile opened the same 5 questions in the same order in the other, for both quizzes. Answers didn't carry over between random and full quizzes, history was tagged, and the skipped-question warning appeared.
 - Files: `index.html`, `CLAUDE.md`, `claude-log.md`.
+
+## 2026-12-06 — Shorter random-quiz links
+
+### Prompt
+> quiz links like https://payne.github.io/os/#concepts/quiz/r/a71hyv.ne7jnl.1xqdptn.14a5etu.p0lj9i.apvl2p.fsj1k4.1vknk9g.1pctbsj.1pm516p are too long.  Can it be made shorter?
+
+### Response
+- Random-quiz codes now use 3 base64url characters per question (the top 18 bits of the FNV-1a hash of the question id), with no separators. A 10-question code went from 74 characters to 30, e.g. `#concepts/quiz/r/-X9xirvYGOOroSRyHQ0AIkS3hc1UKR`.
+- The link still lists each question, so it opens the same questions in the same order in any browser, even after questions are added.
+- If a picked question's 3 characters clash with another question's, **Make random quiz** falls back to the old dotted format. Old links still open: the example link above resolves all 10 questions.
+- Checked in Node against both quiz files: all 47 and all 48 short hashes are unique, new codes decode correctly, and the old link resolves 10 of 10.
+- Files: `index.html`, `CLAUDE.md`, `claude-log.md`.
