@@ -130,3 +130,14 @@ Every interaction with Claude in this repo, oldest first. Claude appends a new `
 - **Grade quiz:** a button at the bottom of full and random quizzes. It checks every answered but unchecked question (recorded in history with `gradeAll: true`), then shows % correct of attempted, right/wrong, attempted/not attempted, score over the whole quiz, history count, a per-section table, a per-question-type table, and a list of wrong answers (click to scroll to one) with a Retry-the-wrong button. The report updates as you keep answering.
 - Tested in headless Chromium on a local server: the service worker installs and caches 14 files, quiz pages and the `?doc=` viewer load with the server stopped, Grade quiz graded 4 unchecked + 1 checked answer, the header switches between sticky and relative and stays that way after reload, and Full reload refills the cache.
 - Files: `index.html`, `sw.js`, `manifest.webmanifest`, `icons/icon.svg`, `icons/icon-192.png`, `icons/icon-512.png`, `CLAUDE.md`, `README.md`, `claude-log.md`.
+
+## 2026-12-06 — Shareable tag-filter URLs, OR matching for bookmark tags
+
+### Prompt
+> When selecting tags associated with bookmarks a bookmarkable sharable URL should be in the browser.   Clicking several tags should show bookmarks that match any of those tags (an or condition).
+
+### Response
+- Clicking tag chips now updates the URL to `#bookmarks/tags/<tag1>,<tag2>` (via `history.replaceState`, tags sorted and URL-encoded); deselecting all returns to `#bookmarks`.
+- Opening such a URL pre-selects those tags (router reads them into `bmState.tags`).
+- Tag filter changed from AND (`every`) to OR (`some`): a bookmark shows if it has any selected tag.
+- Changed: `index.html`.

@@ -391,7 +391,7 @@ async function showBookmarks(app) {
     const q = bmState.q.toLowerCase().trim();
     const shown = list.filter(b =>
       (!bmState.cat || b.category === bmState.cat) &&
-      [...bmState.tags].every(t => b.tags.includes(t)) &&
+      (!bmState.tags.size || b.tags.some(t => bmState.tags.has(t))) &&   // any selected tag (OR)
       (!q || [b.title, b.url, b.notes, b.category, ...b.tags].join(' ').toLowerCase().includes(q))
     ).sort(sorters[bmState.sort]);
     $('#bm-count').textContent = `${shown.length} of ${list.length}`;
@@ -412,6 +412,9 @@ async function showBookmarks(app) {
     const t = e.target.closest('.chip')?.dataset.tag; if (!t) return;
     bmState.tags.has(t) ? bmState.tags.delete(t) : bmState.tags.add(t);
     e.target.classList.toggle('on'); draw();
+    // Shareable URL: #bookmarks/tags/a,b (replaceState: no hashchange, no re-render)
+    const tags = [...bmState.tags].sort().map(encodeURIComponent).join(',');
+    history.replaceState(null, '', tags ? `#bookmarks/tags/${tags}` : '#bookmarks');
   });
   draw();
 }
@@ -914,7 +917,10 @@ function route() {
   const [id, sub, mode, code] = (location.hash.slice(1) || 'bookmarks').split('/');
   const tab = TABS.find(t => t.id === id) ? id : 'bookmarks';
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.id === tab));
-  if (tab === 'bookmarks') showBookmarks(app);
+  if (tab === 'bookmarks') {
+    bmState.tags = new Set(sub === 'tags' && mode ? mode.split(',').map(t => decodeURIComponent(t).toLowerCase()).filter(Boolean) : []);
+    showBookmarks(app);
+  }
   else if (sub === 'quiz' && DOCS[tab].quiz) showQuiz(app, tab, mode === 'r' ? code || '' : '', mode === 'q' ? code || '' : '');
   else showDoc(app, tab);
 }
