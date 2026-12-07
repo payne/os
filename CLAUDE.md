@@ -33,6 +33,7 @@ For each user request, append an entry at the **bottom** of `claude-log.md` in t
 | `commands.md` | Commands to practice. `##` = exam domain, `###` = a task, followed by a fenced `bash`/`yaml` block. |
 | `concepts-quiz.md` / `commands-quiz.md` | Quizzes shown under the Concepts and Commands tabs (`#concepts/quiz`, `#commands/quiz`). `##` = domain, `###` = question; options `- [ ]` wrong / `- [x]` right (several `[x]` = select all); `- [=] cmd` = an accepted typed answer (one line per form). Text after the options is the explanation. Graded in the browser; progress saved in `localStorage` key `quiz:<doc id>`. Linked to its doc by the `quiz:` field in `DOCS`. |
 | `claude-log.md` | Interaction log (see above). |
+| `log.md` | Log written by people, not agents. **Claude must never add or edit entries here.** Shown under the `Log` tab. |
 | `.nojekyll` | Stops GitHub Pages' Jekyll from converting `.md` to `.html`, so `fetch('x.md')` works. Do not delete. |
 
 ## Conventions

@@ -34,6 +34,10 @@
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; margin-right: auto; }
   .brand .ring { width: 22px; height: 22px; border-radius: 50%; border: 5px solid var(--accent); }
   .brand small { color: var(--muted); font-weight: 500; font-size: 13px; }
+  .brand { cursor: pointer; }
+  .brand .build { color: var(--muted); font: 400 12px var(--mono); }
+  .brand .build a { color: var(--muted); }
+  .brand .build a:hover { color: var(--link); }
   nav { display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 4px; }
   nav button {
     border: 0; background: transparent; color: var(--muted); font: 600 14px var(--sans);
@@ -179,7 +183,7 @@
 <div class="fork-ribbon"><a href="https://github.com/payne/os" target="_blank" rel="noopener">Fork me on GitHub</a></div>
 <header>
   <div class="bar">
-    <div class="brand"><span class="ring"></span>OpenShift EX280 <small>study notes</small></div>
+    <div class="brand" title="Back to the main page"><span class="ring"></span>OpenShift EX280 <small>study notes</small><span class="build" id="build"></span></div>
     <nav id="tabs" role="tablist"></nav>
     <button class="icon-btn" id="theme" title="Toggle light/dark">◐</button>
   </div>
@@ -193,8 +197,11 @@ const BOOKMARKS_FILE = 'bookmarks.md';
 const DOCS = {
   concepts: { file: 'concepts.md',   title: 'Concepts', blurb: 'Major concepts by EX280 exam domain.', quiz: 'concepts-quiz.md' },
   commands: { file: 'commands.md',   title: 'Commands', blurb: 'Commands to know and practice — click a code block\'s Copy button to grab it.', quiz: 'commands-quiz.md' },
-  log:      { file: 'claude-log.md', title: 'Claude Log', blurb: 'Log of every interaction with Claude in this repo.' },
+  log:      { file: 'claude-log.md', title: 'Claude Log', blurb: 'Log of every interaction with Claude in this repo — newest first.', reverse: true },
+  people:   { file: 'log.md',        title: 'Log',        blurb: 'Log written by people, not agents — newest first.', reverse: true },
 };
+const HOME_URL = 'https://payne.github.io/os/';
+const REPO = 'payne/os';
 const TABS = [{ id: 'bookmarks', title: 'Bookmarks' }, ...Object.entries(DOCS).map(([id, d]) => ({ id, title: d.title }))];
 
 /* ---------- Helpers ---------- */
@@ -361,6 +368,7 @@ async function showDoc(app, id) {
   let doc;
   try { doc = parseSections(await load(cfg.file)); }
   catch (e) { app.innerHTML = errorBox(e); return; }
+  if (cfg.reverse) doc.groups.reverse();   // logs: most recent entry first
 
   app.innerHTML = `
     ${subtabs(id, 'notes')}
@@ -619,6 +627,9 @@ async function showViewer(app, file, slug) {
     const hit = doc.groups.find(g => g.slug === slug) || doc.groups.flatMap(g => g.items.map(i => ({ ...i, parent: g }))).find(i => i.slug === slug);
     if (hit) { out = hit.raw; label = hit.parent ? `${file} › ${hit.parent.title} › ${hit.title}` : `${file} › ${hit.title}`; }
     else out = `> Section \`${slug}\` not found — showing the whole file.\n\n` + md;
+  } else if (Object.values(DOCS).some(d => d.file === file && d.reverse)) {
+    const doc = parseSections(md);   // logs: most recent entry first
+    out = [doc.title && `# ${doc.title}`, doc.intro, ...doc.groups.reverse().map(g => g.raw)].filter(Boolean).join('\n\n');
   }
   document.title = `${label} — OpenShift EX280 Notes`;
   app.innerHTML = `<div class="viewer"><div class="crumbs"><a href="./">← All notes</a> · ${esc(label)}</div></div>`;
@@ -648,6 +659,29 @@ document.addEventListener('keydown', e => {
     const s = $('input[type="search"]'); if (s) { e.preventDefault(); s.focus(); }
   }
 });
+
+/* ---------- Brand: click → main page; build time (Central) + short commit hash ---------- */
+$('.brand').addEventListener('click', e => { if (!e.target.closest('a')) location.href = HOME_URL; });
+(async () => {
+  const fmt = d => d.toLocaleString('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: 'short', day: 'numeric',
+    hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+  // Build time: GitHub Pages sets Last-Modified to when the site was deployed.
+  let built = null;
+  try { const lm = (await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' })).headers.get('Last-Modified'); if (lm) built = new Date(lm); } catch {}
+  // Latest commit on main (cached per session to stay under the GitHub API rate limit).
+  let c = JSON.parse(sessionStorage.getItem('lastCommit') || 'null');
+  if (!c) {
+    try {
+      const r = await fetch(`https://api.github.com/repos/${REPO}/commits/main`, { headers: { Accept: 'application/vnd.github+json' } });
+      if (r.ok) { const j = await r.json(); c = { sha: j.sha, date: j.commit.committer.date }; sessionStorage.setItem('lastCommit', JSON.stringify(c)); }
+    } catch {}
+  }
+  if (!built && c) built = new Date(c.date);
+  const parts = [];
+  if (built) parts.push(`<span title="Last build">${esc(fmt(built))}</span>`);
+  if (c) parts.push(`<a href="https://github.com/${REPO}/commit/${c.sha}" target="_blank" rel="noopener" title="Most recent commit">${c.sha.slice(0, 7)}</a>`);
+  $('#build').innerHTML = parts.join(' · ');
+})();
 
 const params = new URLSearchParams(location.search);
 if (params.get('doc')) showViewer(app, params.get('doc'), params.get('section'));

@@ -48,3 +48,21 @@ Every interaction with Claude in this repo, oldest first. Claude appends a new `
 - Progress (selections, typed text, results) is saved in `localStorage` (`quiz:concepts`, `quiz:commands`) and restored on reload. Score and progress bar, per-domain scores, filter (all / not answered / wrong / right), jump to section, Retry wrong, and Reset progress (click twice to confirm).
 - Tested in headless Chromium: grading, override, select-all, persistence across reload, filter, retry and reset.
 - Files: `index.html`, `concepts-quiz.md`, `commands-quiz.md` (new), `CLAUDE.md`, `README.md`, `claude-log.md`.
+
+## 2026-12-06 — Brand home link, build info, people Log tab, newest-first logs
+
+### Prompt
+> When I click in div of class brand return to the main page https://payne.github.io/os/
+>
+> Just to the right  of `study notes` add the date time (in Central time) of the last build as well as a short git hash of the most recent commit.
+>
+> Add to the right of `Claude Log` a button called `Log` that goes to a page populated by log.md.  Start a log.md by noting that this log is populated by people not agents.
+>
+> Both `Claude Log` and `Log` should be in reverse chronological order -- the most recent entry first and the first entry last.
+
+### Response
+- `index.html`: clicking the `.brand` div goes to https://payne.github.io/os/.
+- `index.html`: after "study notes" shows the last build time in Central time (from the `Last-Modified` header GitHub Pages sets on deploy, falling back to the latest commit's date) and the short hash of the latest commit on `main` (GitHub API, cached per browser session), linked to the commit on GitHub.
+- `index.html`: new `Log` tab (`#people`) after `Claude Log`, rendering `log.md`; both log tabs (and their whole-file "Open ↗" view) show entries newest first via a `reverse: true` flag in `DOCS`. The files themselves stay oldest-first, with new entries appended at the bottom.
+- Created `log.md`, noting it is written by people, not agents.
+- `CLAUDE.md`: added `log.md` to the repo layout and noted that Claude must not write to it.
