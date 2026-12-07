@@ -25,3 +25,13 @@ Every interaction with Claude in this repo, oldest first. Claude appends a new `
 - 18 worked. 3 redhat.com training pages returned real 404s because Red Hat changed the URLs (dropped the `ex280-`/`do280-`/`do180-` prefixes). Replaced them with the current URLs and confirmed they load.
 - Updated the matching EX280 link in the `index.html` footer.
 - Noted in the bookmarks that the docs site opens the latest version (5.0) and the current EX280 is based on OpenShift 4.22.
+
+## 2026-12-06 — Fork me on GitHub ribbon
+
+### Prompt
+> Add a fork me on github ribbon
+
+### Response
+- Added a CSS-only "Fork me on GitHub" ribbon fixed to the top-right corner of the site, linking to https://github.com/payne/os (from the git remote).
+- Hidden on narrow screens (≤600px) so it doesn't cover the header on mobile.
+- Files changed: `index.html`, `claude-log.md`
