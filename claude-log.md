@@ -117,3 +117,16 @@ Every interaction with Claude in this repo, oldest first. Claude appends a new `
 - `parseSections` now records each heading's line number.
 - Checked in Chrome on a local server: 47 + 48 links, correct line numbers, the single page and the not-found page.
 - Files: `index.html`, `CLAUDE.md`, `claude-log.md`.
+
+## 2026-12-06 — PWA, header menu and Grade quiz button
+
+### Prompt
+> Make this a PWA that will work offline and automatically checks for updates when it has Internet.  Clicking on the git commit has should open a pop up menu that allows for a full reload and allows toggling the floating header -- toggle the floating off and the header will scroll out of view, toggle the floating on and the header will always be visible.  At the bottom of a quiz should be a button to grade the whole thing.  Clicking it grades every question attempted and displays % correct and other summary information.
+
+### Response
+- **PWA:** added `manifest.webmanifest`, `icons/` (SVG + 192/512 PNG red ring) and `sw.js`. The service worker precaches the page, every Markdown file and marked.js, then serves everything network-first: fresh content when online, the cached copy when offline (or when the network takes more than 4 s). Every GET it sees is cached, including the latest-commit lookup, so the commit hash still shows offline.
+- **Update checks:** when online, the page checks GitHub for a newer commit on load, when the connection comes back, when the tab regains focus (at most every 5 min) and every 15 min. It also updates the service worker. If there is a newer commit, a toast offers **Reload**. An "offline" badge appears next to the hash when there's no connection.
+- **Commit-hash menu:** the hash is now a button. It opens a popup with: View commit on GitHub, **Full reload** (the service worker downloads a fresh copy of everything, then the page reloads; offline it keeps the cache), a **Floating header** switch (off = header scrolls away; saved in `localStorage.floatingHeader`, applied before first paint), **Check for updates**, and an online/offline status line. Esc or clicking outside closes it.
+- **Grade quiz:** a button at the bottom of full and random quizzes. It checks every answered but unchecked question (recorded in history with `gradeAll: true`), then shows % correct of attempted, right/wrong, attempted/not attempted, score over the whole quiz, history count, a per-section table, a per-question-type table, and a list of wrong answers (click to scroll to one) with a Retry-the-wrong button. The report updates as you keep answering.
+- Tested in headless Chromium on a local server: the service worker installs and caches 14 files, quiz pages and the `?doc=` viewer load with the server stopped, Grade quiz graded 4 unchecked + 1 checked answer, the header switches between sticky and relative and stays that way after reload, and Full reload refills the cache.
+- Files: `index.html`, `sw.js`, `manifest.webmanifest`, `icons/icon.svg`, `icons/icon-192.png`, `icons/icon-512.png`, `CLAUDE.md`, `README.md`, `claude-log.md`.

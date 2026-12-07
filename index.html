@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>OpenShift EX280 Notes</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='42' fill='none' stroke='%23ee0000' stroke-width='14'/></svg>">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f1115">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script>if (localStorage.getItem('floatingHeader') === 'off') document.documentElement.classList.add('static-header');</script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
 <style>
   :root {
@@ -30,6 +34,7 @@
     background: color-mix(in srgb, var(--bg) 85%, transparent);
     backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
   }
+  .static-header header { position: relative; }
   .bar { max-width: 1200px; margin: 0 auto; padding: 14px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; margin-right: auto; }
   .brand .ring { width: 22px; height: 22px; border-radius: 50%; border: 5px solid var(--accent); }
@@ -38,6 +43,25 @@
   .brand .build { color: var(--muted); font: 400 12px var(--mono); }
   .brand .build a { color: var(--muted); }
   .brand .build a:hover { color: var(--link); }
+  .brand .build { position: relative; }
+  .sha-btn { border: 0; background: none; padding: 0; color: var(--muted); font: inherit; cursor: pointer; text-decoration: underline dotted; }
+  .sha-btn:hover, .sha-btn[aria-expanded="true"] { color: var(--link); }
+  .offline-badge { background: var(--accent); color: #fff; border-radius: 4px; padding: 0 5px; font: 700 11px var(--sans); }
+  .menu { position: absolute; top: calc(100% + 8px); left: 0; z-index: 50; width: max-content; min-width: 240px; max-width: 90vw; padding: 6px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.35);
+    font: 400 14px var(--sans); color: var(--text); cursor: default; }
+  .menu[hidden] { display: none; }
+  .menu button, .menu a { display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 10px; border: 0; border-radius: 6px;
+    background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .menu button:hover, .menu a:hover { background: var(--panel-2); text-decoration: none; }
+  .menu .sw { margin-left: auto; width: 32px; height: 18px; border-radius: 999px; background: var(--border); position: relative; flex: none; transition: background .15s; }
+  .menu .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .menu [aria-checked="true"] .sw { background: var(--accent); }
+  .menu [aria-checked="true"] .sw::after { left: 16px; }
+  .menu .status { color: var(--muted); font-size: 12px; padding: 6px 10px 2px; border-top: 1px solid var(--border); margin-top: 4px; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 1100; display: flex; gap: 12px; align-items: center;
+    background: var(--panel); color: var(--text); border: 1px solid var(--accent); border-radius: 10px; padding: 10px 14px; box-shadow: 0 8px 24px rgba(0,0,0,.35); font-size: 14px; }
+  .toast[hidden] { display: none; }
   nav { display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 4px; }
   nav button {
     border: 0; background: transparent; color: var(--muted); font: 600 14px var(--sans);
@@ -189,6 +213,23 @@
   .q .qhead .qlink:hover { color: var(--accent); }
   .share .src { font: 13px var(--mono); color: var(--muted); margin: 0 0 8px; word-break: break-all; }
   .share .warn { color: var(--accent); font-size: 13px; margin: 8px 0 0; }
+  .grade-all { margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--border); }
+  .grade-all > .btn { font-size: 15px; padding: 9px 18px; }
+  .report { margin-top: 14px; background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: var(--radius); padding: 16px 18px; box-shadow: var(--shadow); }
+  .report.good { border-left-color: #3fb950; }
+  .report .big { font-size: 34px; font-weight: 800; line-height: 1.1; }
+  .report .big small { font-size: 15px; font-weight: 500; color: var(--muted); margin-left: 8px; }
+  .report .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 14px 0; }
+  .report .stat { background: var(--panel-2); border-radius: 8px; padding: 8px 10px; }
+  .report .stat b { display: block; font-size: 20px; }
+  .report .stat span { display: block; color: var(--muted); font-size: 12px; line-height: 1.3; }
+  .report table { border-collapse: collapse; width: 100%; font-size: 14px; margin: 6px 0 12px; }
+  .report th, .report td { border-bottom: 1px solid var(--border); padding: 5px 8px; text-align: left; }
+  .report td.num, .report th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .report h3 { font-size: 15px; margin: 14px 0 4px; }
+  .report .wrong-list { margin: 0; padding-left: 20px; }
+  .report .wrong-list button { border: 0; background: none; color: var(--link); font: inherit; padding: 0; cursor: pointer; text-align: left; }
+  .report .note { color: var(--muted); font-size: 13px; margin: 0; }
   .group-head .gscore { color: var(--muted); font-size: 13px; margin-left: auto; }
 </style>
 </head>
@@ -202,6 +243,7 @@
   </div>
 </header>
 <main id="app"></main>
+<div class="toast" id="toast" hidden role="status"><span id="toast-msg"></span><button class="btn primary" id="toast-reload">Reload</button><button class="btn" id="toast-close" aria-label="Dismiss">✕</button></div>
 <footer>Rendered from the Markdown files in this repo · <a href="https://www.redhat.com/en/services/training/red-hat-certified-openshift-administrator-exam" target="_blank" rel="noopener">EX280 objectives ↗</a></footer>
 
 <script>
@@ -640,7 +682,11 @@ async function showQuiz(app, id, code = '', only = '') {
     </div>
     <div class="progress" id="qz-bar"><span class="ok"></span><span class="bad"></span></div>
     ${code ? '' : '<div id="qz-intro" class="intro"></div>'}
-    <div id="qz-body"></div>`;
+    <div id="qz-body"></div>
+    <div class="grade-all">
+      <button class="btn primary" id="qz-grade" title="Check every question you have answered and show your score">Grade quiz</button>
+      <div id="qz-report"></div>
+    </div>`;
   if (doc.intro && !code && !only) $('#qz-intro').appendChild(renderMd(doc.intro));
 
   const body = $('#qz-body');
@@ -655,7 +701,46 @@ async function showQuiz(app, id, code = '', only = '') {
     body.appendChild(sec);
   }
 
+  let reportShown = false, lastGraded = 0;
+  const attempted = q => { const a = st[q.id]; return !!a && (a.graded || (q.type === 'typed' ? !!normCmd(a.text || '') : !!(a.pick || []).length)); };
+  const pctOf = (x, y) => y ? Math.round(100 * x / y) : 0;
+  const report = () => {
+    const box = $('#qz-report'); if (!box || !reportShown) return;
+    const tried = all.filter(q => st[q.id]?.graded), right = tried.filter(q => st[q.id].correct), wrong = tried.filter(q => !st[q.id].correct);
+    if (!tried.length) { box.innerHTML = '<div class="report"><p class="note">Nothing to grade yet — answer some questions first.</p></div>'; return; }
+    const pct = pctOf(right.length, tried.length), justGraded = lastGraded; lastGraded = 0;
+    const pendingNow = all.filter(q => attempted(q) && !st[q.id].graded).length;
+    const stat = (v, l) => `<div class="stat"><b>${v}</b><span>${l}</span></div>`;
+    const byType = [['single', 'Single choice'], ['multi', 'Select all'], ['typed', 'Type the command']].map(([t, l]) => {
+      const d = tried.filter(q => q.type === t); return d.length ? [l, d.length, d.filter(q => st[q.id].correct).length] : null;
+    }).filter(Boolean);
+    const bySec = [...new Set(all.map(q => q.section))].map(sec => {
+      const qs = all.filter(q => q.section === sec), d = qs.filter(q => st[q.id]?.graded);
+      return [sec, qs.length, d.length, d.filter(q => st[q.id].correct).length];
+    });
+    const row = (label, total, tr, r) => `<tr><td>${esc(label)}</td>${total == null ? '' : `<td class="num">${total}</td>`}<td class="num">${tr}</td><td class="num">${r}</td><td class="num">${tr ? pctOf(r, tr) + '%' : '—'}</td></tr>`;
+    const hist = loadHist(id).filter(ev => all.some(q => q.id === ev.q) && (!code || ev.set === code));
+    box.innerHTML = `<div class="report ${pct >= 70 ? 'good' : ''}">
+      <div class="big">${pct}% correct<small>${right.length} of ${tried.length} attempted question${tried.length === 1 ? '' : 's'} right</small></div>
+      <div class="stats">
+        ${stat(right.length, 'right')}${stat(wrong.length, 'wrong')}
+        ${stat(`${tried.length}/${all.length}`, `attempted (${pctOf(tried.length, all.length)}%)`)}
+        ${stat(all.length - tried.length, 'not attempted')}
+        ${stat(`${pctOf(right.length, all.length)}%`, 'score over the whole quiz')}
+        ${stat(hist.length, 'checks in your history')}
+      </div>
+      <p class="note">${justGraded ? `Just graded ${justGraded} question${justGraded === 1 ? '' : 's'} that you had answered but not checked. ` : ''}${pendingNow ? `${pendingNow} answered question${pendingNow === 1 ? ' is' : 's are'} not graded yet — click Grade quiz again. ` : ''}Pass mark for EX280 is 210/300 (70%).</p>
+      ${bySec.length > 1 ? `<h3>By section</h3><table><thead><tr><th>Section</th><th class="num">Questions</th><th class="num">Attempted</th><th class="num">Right</th><th class="num">%</th></tr></thead>
+        <tbody>${bySec.map(r => row(...r)).join('')}</tbody></table>` : ''}
+      ${byType.length > 1 ? `<h3>By question type</h3><table><thead><tr><th>Type</th><th class="num">Attempted</th><th class="num">Right</th><th class="num">%</th></tr></thead>
+        <tbody>${byType.map(([l, t, r]) => row(l, null, t, r)).join('')}</tbody></table>` : ''}
+      ${wrong.length ? `<h3>Wrong answers (${wrong.length})</h3><ol class="wrong-list">${wrong.map(q => `<li><button data-goto="qz-${esc(q.id)}">${marked.parseInline(q.title)}</button> <span class="note">· ${esc(q.section)}</span></li>`).join('')}</ol>
+        <p style="margin:10px 0 0"><button class="btn" data-act="retry-wrong">Retry the ${wrong.length} wrong</button></p>` : '<p class="note">No wrong answers — nice.</p>'}
+    </div>`;
+  };
+
   const summary = () => {
+    report();
     const done = all.filter(q => st[q.id]?.graded), right = done.filter(q => st[q.id].correct);
     const pct = done.length ? Math.round(100 * right.length / done.length) : 0;
     if (!only) $('#qz-score').textContent = `${done.length}/${all.length} answered · ${right.length} right${done.length ? ` (${pct}%)` : ''}`;
@@ -745,6 +830,25 @@ async function showQuiz(app, id, code = '', only = '') {
   order();
   summary();
 
+  $('#qz-grade')?.addEventListener('click', () => {
+    lastGraded = 0;
+    const at = new Date().toISOString();
+    for (const c of cards) {
+      const q = c.q, a = st[q.id];
+      if (!attempted(q) || a.graded) continue;
+      a.graded = true; a.override = false; a.correct = gradeQ(q, a); lastGraded++;
+      pushHist(id, { q: q.id, ...(code ? { set: code } : {}), at, answer: answerOf(q, a), correct: a.correct, gradeAll: true });
+      draw(c);
+    }
+    saveQuiz(sk, st);
+    reportShown = true; summary();
+    $('#qz-report').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  });
+  $('#qz-report')?.addEventListener('click', e => {
+    const go = e.target.closest('[data-goto]');
+    if (go) { const el = document.getElementById(go.dataset.goto); if (el) { if (el.hidden) { quizFilter[id] = 'all'; $('#qz-filter').value = 'all'; summary(); } el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } }
+    if (e.target.closest('[data-act="retry-wrong"]')) $('#qz-retry').click();
+  });
   $('#qz-filter')?.addEventListener('change', e => { quizFilter[id] = e.target.value; summary(); });
   $('#qz-order')?.addEventListener('change', e => { quizOrder[id] = e.target.value; order(); });
   $('#qz-export')?.addEventListener('click', () => exportQuiz(id, cfg, all, st, code));
@@ -829,27 +933,111 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- Brand: click → main page; build time (Central) + short commit hash ---------- */
-$('.brand').addEventListener('click', e => { if (!e.target.closest('a')) location.href = HOME_URL; });
-(async () => {
-  const fmt = d => d.toLocaleString('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: 'short', day: 'numeric',
-    hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+$('.brand').addEventListener('click', e => { if (!e.target.closest('a, .build')) location.href = HOME_URL; });
+const fmtCentral = d => d.toLocaleString('en-US', { timeZone: 'America/Chicago', year: 'numeric', month: 'short', day: 'numeric',
+  hour: 'numeric', minute: '2-digit', timeZoneName: 'short' });
+let shownSha = null;   // commit this page was loaded with
+async function latestCommit() {   // GitHub API, unauthenticated: 60 requests/hour, so callers throttle
+  const r = await fetch(`https://api.github.com/repos/${REPO}/commits/main`, { headers: { Accept: 'application/vnd.github+json' }, cache: 'no-store' });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const j = await r.json(), c = { sha: j.sha, date: j.commit.committer.date, at: Date.now() };
+  localStorage.setItem('lastCommit', JSON.stringify(c));
+  return c;
+}
+async function showBuild() {
   // Build time: GitHub Pages sets Last-Modified to when the site was deployed.
   let built = null;
   try { const lm = (await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' })).headers.get('Last-Modified'); if (lm) built = new Date(lm); } catch {}
-  // Latest commit on main (cached per session to stay under the GitHub API rate limit).
-  let c = JSON.parse(sessionStorage.getItem('lastCommit') || 'null');
-  if (!c) {
+  // Latest commit on main: reuse one fetched in the last 5 minutes (rate limit); offline, show the last one seen.
+  let c = JSON.parse(localStorage.getItem('lastCommit') || 'null');
+  if (navigator.onLine && !(c?.at > Date.now() - 5 * 6e4)) { try { c = await latestCommit(); } catch {} }
+  if (!built && c) built = new Date(c.date);
+  shownSha = c?.sha || null;
+  const parts = [];
+  if (built) parts.push(`<span title="Last build">${esc(fmtCentral(built))}</span>`);
+  parts.push(`<button class="sha-btn" id="sha" aria-haspopup="menu" aria-expanded="false" title="Menu: reload, floating header, updates">${c ? c.sha.slice(0, 7) : 'menu'}</button>`);
+  if (!navigator.onLine) parts.push('<span class="offline-badge" title="No Internet — showing the copy saved in this browser">offline</span>');
+  $('#build').innerHTML = parts.join(' · ') + `
+    <div class="menu" id="menu" role="menu" hidden>
+      ${c ? `<a role="menuitem" href="https://github.com/${REPO}/commit/${c.sha}" target="_blank" rel="noopener">↗ View commit ${c.sha.slice(0, 7)} on GitHub</a>` : ''}
+      <button role="menuitem" data-act="reload" title="Download a fresh copy of every page and file, then reload">⟳ Full reload</button>
+      <button role="menuitemcheckbox" data-act="float" aria-checked="${!document.documentElement.classList.contains('static-header')}">📌 Floating header<span class="sw"></span></button>
+      <button role="menuitem" data-act="check">↻ Check for updates</button>
+      <div class="status" id="menu-status"></div>
+    </div>`;
+}
+const menuStatus = t => { const el = $('#menu-status'); if (el) el.textContent = t; };
+function setMenuStatus() {
+  const sw = navigator.serviceWorker?.controller ? 'Works offline' : 'Offline copy not ready yet';
+  menuStatus(`${navigator.onLine ? 'Online' : 'Offline'} · ${sw}${lastCheck ? ` · checked ${new Date(lastCheck).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : ''}`);
+}
+$('#build').addEventListener('click', e => {
+  e.stopPropagation();
+  const menu = $('#menu'), btn = $('#sha'); if (!menu) return;
+  if (e.target.closest('#sha')) {
+    menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', !menu.hidden); setMenuStatus(); return;
+  }
+  const act = e.target.closest('[data-act]')?.dataset.act;
+  if (act === 'float') {
+    const off = document.documentElement.classList.toggle('static-header');
+    localStorage.setItem('floatingHeader', off ? 'off' : 'on');
+    e.target.closest('[data-act]').setAttribute('aria-checked', !off);
+  }
+  if (act === 'reload') fullReload();
+  if (act === 'check') checkForUpdates(true);
+});
+const closeMenu = () => { const m = $('#menu'); if (m && !m.hidden) { m.hidden = true; $('#sha').setAttribute('aria-expanded', 'false'); } };
+document.addEventListener('click', e => { if (!e.target.closest('#build')) closeMenu(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
+
+/* ---------- PWA: offline service worker + automatic update checks ---------- */
+async function fullReload() {
+  menuStatus('Reloading…');
+  if (navigator.onLine) {   // offline, keep the cached copy: it is all there is
+    sessionStorage.clear(); localStorage.removeItem('lastCommit');
     try {
-      const r = await fetch(`https://api.github.com/repos/${REPO}/commits/main`, { headers: { Accept: 'application/vnd.github+json' } });
-      if (r.ok) { const j = await r.json(); c = { sha: j.sha, date: j.commit.committer.date }; sessionStorage.setItem('lastCommit', JSON.stringify(c)); }
+      const reg = await navigator.serviceWorker?.getRegistration();
+      await reg?.update();
+      reg?.waiting?.postMessage('skipWaiting');
+      // ask the service worker to drop its cache and download everything again
+      const sw = navigator.serviceWorker?.controller;
+      if (sw) await new Promise(res => { const ch = new MessageChannel(); ch.port1.onmessage = res; sw.postMessage('refresh', [ch.port2]); setTimeout(res, 15000); });
     } catch {}
   }
-  if (!built && c) built = new Date(c.date);
-  const parts = [];
-  if (built) parts.push(`<span title="Last build">${esc(fmt(built))}</span>`);
-  if (c) parts.push(`<a href="https://github.com/${REPO}/commit/${c.sha}" target="_blank" rel="noopener" title="Most recent commit">${c.sha.slice(0, 7)}</a>`);
-  $('#build').innerHTML = parts.join(' · ');
-})();
+  location.reload();
+}
+const toast = msg => { $('#toast-msg').textContent = msg; $('#toast').hidden = false; };
+$('#toast-reload').addEventListener('click', fullReload);
+$('#toast-close').addEventListener('click', () => { $('#toast').hidden = true; });
+
+let lastCheck = 0;
+async function checkForUpdates(manual = false) {
+  if (!navigator.onLine) { if (manual) menuStatus('Offline — will check when the Internet is back'); return; }
+  if (!manual && Date.now() - lastCheck < 5 * 6e4) return;   // at most every 5 minutes on its own
+  lastCheck = Date.now();
+  if (manual) menuStatus('Checking…');
+  navigator.serviceWorker?.getRegistration().then(r => r?.update()).catch(() => {});
+  try {
+    const c = await latestCommit();
+    if (shownSha && c.sha !== shownSha) toast(`A newer version is available (${c.sha.slice(0, 7)}).`);
+    else if (manual) menuStatus(`Up to date · ${c.sha.slice(0, 7)}`);
+  } catch (err) { if (manual) menuStatus(`Could not check: ${err.message}`); }
+}
+
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const hadWorker = !!navigator.serviceWorker.controller;   // false on the very first visit: nothing to update then
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    reg.addEventListener('updatefound', () => {
+      const w = reg.installing;
+      w?.addEventListener('statechange', () => { if (w.state === 'activated' && hadWorker) toast('The offline app was updated.'); });
+    });
+  }).catch(() => {});
+}
+addEventListener('online', () => { showBuild().then(() => checkForUpdates()); });
+addEventListener('offline', () => showBuild());
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdates(); });
+setInterval(() => { if (!document.hidden) checkForUpdates(); }, 15 * 6e4);
+showBuild().then(() => { lastCheck = Date.now(); });
 
 const params = new URLSearchParams(location.search);
 if (params.get('doc')) showViewer(app, params.get('doc'), params.get('section'));
