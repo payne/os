@@ -1,0 +1,22 @@
+# OpenShift EX280 Notes
+
+Study notes for the **Red Hat Certified OpenShift Administrator (EX280)** exam, published with GitHub Pages.
+
+| File | What's in it |
+|------|--------------|
+| [bookmarks.md](bookmarks.md) | Useful links (one Markdown table — filterable/sortable on the site) |
+| [concepts.md](concepts.md) | Major concepts, by exam domain |
+| [commands.md](commands.md) | `oc` / `helm` / YAML to know and practice |
+| [claude-log.md](claude-log.md) | Log of every interaction with Claude in this repo |
+| [index.html](index.html) | The site: renders the files above with search, filters and open-in-new-tab links |
+
+## Publish on GitHub Pages
+
+Settings → Pages → *Deploy from a branch* → `main` / `(root)`.
+`.nojekyll` keeps the `.md` files served as-is so the page can `fetch()` them.
+
+## Preview locally
+
+```bash
+python -m http.server 8000   # then open http://localhost:8000
+```

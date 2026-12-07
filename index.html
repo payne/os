@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenShift EX280 Notes</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><circle cx='50' cy='50' r='42' fill='none' stroke='%23ee0000' stroke-width='14'/></svg>">
+<script src="https://cdn.jsdelivr.net/npm/marked@12/marked.min.js"></script>
+<style>
+  :root {
+    --bg: #0f1115; --panel: #171a21; --panel-2: #1e222b; --border: #2a2f3a;
+    --text: #e6e8ec; --muted: #9aa3b2; --accent: #ee0000; --accent-soft: rgba(238,0,0,.12);
+    --link: #73bcf7; --code-bg: #0b0d11; --shadow: 0 1px 2px rgba(0,0,0,.4);
+    --radius: 10px;
+    --mono: ui-monospace, SFMono-Regular, "JetBrains Mono", Menlo, Consolas, monospace;
+    --sans: "Red Hat Text", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  [data-theme="light"] {
+    --bg: #f5f6f8; --panel: #ffffff; --panel-2: #f0f1f4; --border: #dcdfe5;
+    --text: #1b1d22; --muted: #5d6573; --accent-soft: rgba(238,0,0,.08);
+    --link: #0066cc; --code-bg: #f3f4f6; --shadow: 0 1px 3px rgba(0,0,0,.08);
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 var(--sans); }
+  a { color: var(--link); text-decoration: none; }
+  a:hover { text-decoration: underline; }
+
+  header {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--bg) 85%, transparent);
+    backdrop-filter: blur(8px); border-bottom: 1px solid var(--border);
+  }
+  .bar { max-width: 1200px; margin: 0 auto; padding: 14px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; margin-right: auto; }
+  .brand .ring { width: 22px; height: 22px; border-radius: 50%; border: 5px solid var(--accent); }
+  .brand small { color: var(--muted); font-weight: 500; font-size: 13px; }
+  nav { display: flex; gap: 4px; background: var(--panel); border: 1px solid var(--border); border-radius: 999px; padding: 4px; }
+  nav button {
+    border: 0; background: transparent; color: var(--muted); font: 600 14px var(--sans);
+    padding: 6px 14px; border-radius: 999px; cursor: pointer;
+  }
+  nav button:hover { color: var(--text); }
+  nav button[aria-selected="true"] { background: var(--accent); color: #fff; }
+  .icon-btn {
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 14px;
+  }
+
+  main { max-width: 1200px; margin: 0 auto; padding: 24px 20px 64px; }
+  .hero h1 { margin: 0 0 4px; font-size: 26px; }
+  .hero p { margin: 0 0 20px; color: var(--muted); }
+
+  .toolbar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .toolbar input[type="search"], .toolbar select {
+    background: var(--panel); color: var(--text); border: 1px solid var(--border);
+    border-radius: 8px; padding: 9px 12px; font: 14px var(--sans);
+  }
+  .toolbar input[type="search"] { flex: 1 1 280px; min-width: 200px; }
+  .toolbar input:focus, .toolbar select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .count { color: var(--muted); font-size: 13px; margin-left: auto; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
+  .chip {
+    border: 1px solid var(--border); background: var(--panel); color: var(--muted);
+    border-radius: 999px; padding: 3px 10px; font-size: 12px; cursor: pointer;
+  }
+  .chip:hover { color: var(--text); }
+  .chip.on { background: var(--accent-soft); border-color: var(--accent); color: var(--text); }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+  .bm {
+    display: flex; flex-direction: column; gap: 8px; padding: 16px;
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    box-shadow: var(--shadow); color: var(--text); transition: border-color .15s, transform .15s;
+  }
+  .bm:hover { border-color: var(--accent); transform: translateY(-2px); text-decoration: none; }
+  .bm .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .bm .title { font-weight: 650; }
+  .bm .ext { color: var(--muted); font-size: 13px; }
+  .bm .host { color: var(--muted); font: 12px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bm .notes { color: var(--muted); font-size: 13px; }
+  .bm .notes code { font: 12px var(--mono); background: var(--panel-2); padding: 0 4px; border-radius: 3px; }
+  .bm .meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: auto; }
+  .cat { background: var(--accent); color: #fff; border-radius: 4px; padding: 1px 7px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+  .tag { background: var(--panel-2); color: var(--muted); border-radius: 4px; padding: 1px 7px; font-size: 11px; }
+  .date { color: var(--muted); font-size: 11px; margin-left: auto; }
+
+  .group { margin-bottom: 28px; }
+  .group > .group-head { display: flex; align-items: center; gap: 10px; border-bottom: 2px solid var(--accent); padding-bottom: 6px; margin-bottom: 12px; }
+  .group > .group-head h2 { margin: 0; font-size: 20px; }
+  .open {
+    display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600;
+    color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 2px 8px;
+    background: var(--panel); white-space: nowrap;
+  }
+  .open:hover { color: var(--text); border-color: var(--accent); text-decoration: none; }
+  details.card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    margin-bottom: 10px; box-shadow: var(--shadow);
+  }
+  details.card > summary {
+    list-style: none; cursor: pointer; padding: 12px 16px; display: flex; align-items: center; gap: 10px; font-weight: 600;
+  }
+  details.card > summary::-webkit-details-marker { display: none; }
+  details.card > summary::before { content: "▸"; color: var(--accent); transition: transform .15s; }
+  details.card[open] > summary::before { transform: rotate(90deg); }
+  details.card > summary .open { margin-left: auto; }
+  .card-body { padding: 0 16px 14px 36px; }
+
+  .md h1 { font-size: 26px; } .md h2 { font-size: 20px; } .md h3 { font-size: 17px; }
+  .md p, .md li { color: var(--text); }
+  .md :not(pre) > code { background: var(--panel-2); padding: 1px 5px; border-radius: 4px; font: 13px var(--mono); }
+  .md pre {
+    position: relative; background: var(--code-bg); border: 1px solid var(--border); border-radius: 8px;
+    padding: 12px 14px; overflow-x: auto; font: 13px/1.55 var(--mono);
+  }
+  .md pre .copy {
+    position: absolute; top: 6px; right: 6px; font: 600 11px var(--sans); color: var(--muted);
+    background: var(--panel); border: 1px solid var(--border); border-radius: 5px; padding: 2px 8px; cursor: pointer; opacity: 0;
+  }
+  .md pre:hover .copy, .md pre .copy:focus { opacity: 1; }
+  .md table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  .md th, .md td { border: 1px solid var(--border); padding: 6px 10px; text-align: left; }
+  .md blockquote { margin: 0; padding: 4px 14px; border-left: 3px solid var(--accent); color: var(--muted); background: var(--panel-2); border-radius: 0 6px 6px 0; }
+  .intro { margin-bottom: 18px; color: var(--muted); }
+
+  .empty, .error { padding: 32px; text-align: center; color: var(--muted); border: 1px dashed var(--border); border-radius: var(--radius); }
+  .error code { font-family: var(--mono); }
+  mark { background: var(--accent-soft); color: inherit; outline: 1px solid var(--accent); border-radius: 2px; }
+
+  .viewer { max-width: 880px; margin: 0 auto; }
+  .viewer .crumbs { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 24px; border-top: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand"><span class="ring"></span>OpenShift EX280 <small>study notes</small></div>
+    <nav id="tabs" role="tablist"></nav>
+    <button class="icon-btn" id="theme" title="Toggle light/dark">◐</button>
+  </div>
+</header>
+<main id="app"></main>
+<footer>Rendered from the Markdown files in this repo · <a href="https://www.redhat.com/en/services/training/red-hat-certified-openshift-administrator-exam" target="_blank" rel="noopener">EX280 objectives ↗</a></footer>
+
+<script>
+/* ---------- Config: add new Markdown docs here ---------- */
+const BOOKMARKS_FILE = 'bookmarks.md';
+const DOCS = {
+  concepts: { file: 'concepts.md',   title: 'Concepts', blurb: 'Major concepts by EX280 exam domain.' },
+  commands: { file: 'commands.md',   title: 'Commands', blurb: 'Commands to know and practice — click a code block\'s Copy button to grab it.' },
+  log:      { file: 'claude-log.md', title: 'Claude Log', blurb: 'Log of every interaction with Claude in this repo.' },
+};
+const TABS = [{ id: 'bookmarks', title: 'Bookmarks' }, ...Object.entries(DOCS).map(([id, d]) => ({ id, title: d.title }))];
+
+/* ---------- Helpers ---------- */
+const $ = (sel, el = document) => el.querySelector(sel);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const slugify = s => s.toLowerCase().replace(/[`*_]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+const cache = {};
+
+async function load(file) {
+  if (!(file in cache)) {
+    cache[file] = fetch(file, { cache: 'no-cache' }).then(r => {
+      if (!r.ok) throw new Error(`${file}: HTTP ${r.status}`);
+      return r.text();
+    });
+  }
+  return cache[file];
+}
+
+function errorBox(err) {
+  const local = location.protocol === 'file:';
+  return `<div class="error"><strong>Could not load content.</strong><br>${esc(err.message)}<br><br>${
+    local ? 'Browsers block <code>fetch()</code> from <code>file://</code>. Run <code>python -m http.server 8000</code> in the repo and open <code>http://localhost:8000</code>.' : ''}</div>`;
+}
+
+function renderMd(md) {
+  const div = document.createElement('div');
+  div.className = 'md';
+  div.innerHTML = marked.parse(md);
+  div.querySelectorAll('a[href]').forEach(a => {
+    if (/^https?:/.test(a.getAttribute('href'))) { a.target = '_blank'; a.rel = 'noopener'; }
+  });
+  div.querySelectorAll('pre').forEach(pre => {
+    const btn = document.createElement('button');
+    btn.className = 'copy'; btn.type = 'button'; btn.textContent = 'Copy';
+    btn.addEventListener('click', e => {
+      e.preventDefault(); e.stopPropagation();
+      navigator.clipboard.writeText(pre.querySelector('code')?.innerText ?? pre.innerText).then(() => {
+        btn.textContent = 'Copied'; setTimeout(() => (btn.textContent = 'Copy'), 1200);
+      });
+    });
+    pre.appendChild(btn);
+  });
+  return div;
+}
+
+/* Split a Markdown document into { title, intro, groups:[{title, slug, raw, body, items:[{title, slug, raw}]}] } using ## and ### headings (ignoring code fences). */
+function parseSections(md) {
+  const doc = { title: '', intro: [], groups: [] };
+  let group = null, item = null, inFence = false;
+  for (const line of md.split('\n')) {
+    if (/^\s*(```|~~~)/.test(line)) inFence = !inFence;
+    const h = !inFence && line.match(/^(#{1,3})\s+(.*?)\s*#*\s*$/);
+    if (h && h[1] === '#' && !doc.title && !group) { doc.title = h[2]; continue; }
+    if (h && h[1] === '##') {
+      group = { title: h[2], slug: slugify(h[2]), body: [], items: [] };
+      item = null; doc.groups.push(group); continue;
+    }
+    if (h && h[1] === '###' && group) {
+      item = { title: h[2], slug: `${group.slug}--${slugify(h[2])}`, body: [] };
+      group.items.push(item); continue;
+    }
+    (item ? item.body : group ? group.body : doc.intro).push(line);
+  }
+  const join = a => a.join('\n').trim();
+  doc.intro = join(doc.intro);
+  for (const g of doc.groups) {
+    g.body = join(g.body);
+    for (const it of g.items) { it.body = join(it.body); it.raw = `### ${it.title}\n\n${it.body}`; }
+    g.raw = [`## ${g.title}`, g.body, ...g.items.map(i => i.raw)].filter(Boolean).join('\n\n');
+  }
+  return doc;
+}
+
+const viewerUrl = (file, slug) => `?doc=${encodeURIComponent(file)}${slug ? '&section=' + encodeURIComponent(slug) : ''}`;
+const openLink = (file, slug, label = 'Open') =>
+  `<a class="open" href="${viewerUrl(file, slug)}" target="_blank" rel="noopener" title="Open in new tab">${label} ↗</a>`;
+
+/* ---------- Bookmarks ---------- */
+function parseBookmarks(md) {
+  const rows = md.split('\n').filter(l => l.trim().startsWith('|'));
+  if (rows.length < 2) return [];
+  const cells = l => l.trim().replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+  const head = cells(rows[0]).map(h => h.toLowerCase());
+  return rows.slice(2).map(cells).map(c => {
+    const o = Object.fromEntries(head.map((h, i) => [h, c[i] ?? '']));
+    const link = o.url.match(/\((https?:[^)]+)\)/)?.[1] || o.url.replace(/^<|>$/g, '');
+    return {
+      title: o.title.replace(/^\[(.*)\]\(.*\)$/, '$1'), url: link,
+      category: o.category || 'Other',
+      tags: (o.tags || '').split(',').map(t => t.trim().toLowerCase()).filter(Boolean),
+      added: o.added || '', notes: o.notes || '',
+    };
+  }).filter(b => b.url);
+}
+
+const bmState = { q: '', cat: '', tags: new Set(), sort: 'title' };
+
+async function showBookmarks(app) {
+  let list;
+  try { list = parseBookmarks(await load(BOOKMARKS_FILE)); }
+  catch (e) { app.innerHTML = errorBox(e); return; }
+
+  const cats = [...new Set(list.map(b => b.category))].sort();
+  const tags = [...new Set(list.flatMap(b => b.tags))].sort();
+
+  app.innerHTML = `
+    <section class="hero"><h1>Bookmarks</h1><p>Links from <a href="${viewerUrl(BOOKMARKS_FILE)}" target="_blank" rel="noopener">${BOOKMARKS_FILE}</a>. Every card opens in a new tab.</p></section>
+    <div class="toolbar">
+      <input type="search" id="bm-q" placeholder="Filter by title, URL, notes, tag…  ( / )" value="${esc(bmState.q)}">
+      <select id="bm-cat"><option value="">All categories</option>${cats.map(c => `<option ${c === bmState.cat ? 'selected' : ''}>${esc(c)}</option>`).join('')}</select>
+      <select id="bm-sort">
+        ${[['title', 'Title A→Z'], ['title-desc', 'Title Z→A'], ['category', 'Category'], ['newest', 'Newest first'], ['oldest', 'Oldest first'], ['host', 'Domain']]
+          .map(([v, l]) => `<option value="${v}" ${v === bmState.sort ? 'selected' : ''}>${l}</option>`).join('')}
+      </select>
+      <span class="count" id="bm-count"></span>
+    </div>
+    <div class="chips" id="bm-tags">${tags.map(t => `<button class="chip ${bmState.tags.has(t) ? 'on' : ''}" data-tag="${esc(t)}">#${esc(t)}</button>`).join('')}</div>
+    <div class="grid" id="bm-grid"></div>`;
+
+  const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
+  const sorters = {
+    'title': (a, b) => a.title.localeCompare(b.title),
+    'title-desc': (a, b) => b.title.localeCompare(a.title),
+    'category': (a, b) => a.category.localeCompare(b.category) || a.title.localeCompare(b.title),
+    'newest': (a, b) => b.added.localeCompare(a.added) || a.title.localeCompare(b.title),
+    'oldest': (a, b) => a.added.localeCompare(b.added) || a.title.localeCompare(b.title),
+    'host': (a, b) => host(a.url).localeCompare(host(b.url)),
+  };
+
+  const draw = () => {
+    const q = bmState.q.toLowerCase().trim();
+    const shown = list.filter(b =>
+      (!bmState.cat || b.category === bmState.cat) &&
+      [...bmState.tags].every(t => b.tags.includes(t)) &&
+      (!q || [b.title, b.url, b.notes, b.category, ...b.tags].join(' ').toLowerCase().includes(q))
+    ).sort(sorters[bmState.sort]);
+    $('#bm-count').textContent = `${shown.length} of ${list.length}`;
+    $('#bm-grid').innerHTML = shown.length ? shown.map(b => `
+      <a class="bm" href="${esc(b.url)}" target="_blank" rel="noopener">
+        <div class="top"><span class="title">${esc(b.title)}</span><span class="ext">↗</span></div>
+        <div class="host">${esc(host(b.url))}</div>
+        ${b.notes ? `<div class="notes">${esc(b.notes).replace(/`([^`]+)`/g, '<code>$1</code>')}</div>` : ''}
+        <div class="meta"><span class="cat">${esc(b.category)}</span>${b.tags.map(t => `<span class="tag">#${esc(t)}</span>`).join('')}
+          ${b.added ? `<span class="date">${esc(b.added)}</span>` : ''}</div>
+      </a>`).join('') : '<div class="empty">No bookmarks match.</div>';
+  };
+
+  $('#bm-q').addEventListener('input', e => { bmState.q = e.target.value; draw(); });
+  $('#bm-cat').addEventListener('change', e => { bmState.cat = e.target.value; draw(); });
+  $('#bm-sort').addEventListener('change', e => { bmState.sort = e.target.value; draw(); });
+  $('#bm-tags').addEventListener('click', e => {
+    const t = e.target.closest('.chip')?.dataset.tag; if (!t) return;
+    bmState.tags.has(t) ? bmState.tags.delete(t) : bmState.tags.add(t);
+    e.target.classList.toggle('on'); draw();
+  });
+  draw();
+}
+
+/* ---------- Section docs (concepts, commands, log, …) ---------- */
+const docQuery = {};
+
+async function showDoc(app, id) {
+  const cfg = DOCS[id];
+  let doc;
+  try { doc = parseSections(await load(cfg.file)); }
+  catch (e) { app.innerHTML = errorBox(e); return; }
+
+  app.innerHTML = `
+    <section class="hero"><h1>${esc(doc.title || cfg.title)}</h1><p>${esc(cfg.blurb)} ${openLink(cfg.file, '', 'Whole file')}</p></section>
+    <div class="toolbar">
+      <input type="search" id="doc-q" placeholder="Search ${esc(cfg.title.toLowerCase())}…  ( / )" value="${esc(docQuery[id] || '')}">
+      <select id="doc-jump"><option value="">Jump to section…</option>${doc.groups.map(g => `<option value="${g.slug}">${esc(g.title)}</option>`).join('')}</select>
+      <button class="icon-btn" id="expand">Expand all</button>
+      <span class="count" id="doc-count"></span>
+    </div>
+    <div id="doc-intro" class="intro"></div>
+    <div id="doc-body"></div>`;
+
+  if (doc.intro) $('#doc-intro').appendChild(renderMd(doc.intro));
+  const body = $('#doc-body');
+  const entries = [];   // { el, text, group }
+
+  if (!doc.groups.length) body.innerHTML = '<div class="empty">Nothing here yet.</div>';
+  for (const g of doc.groups) {
+    const sec = document.createElement('section');
+    sec.className = 'group'; sec.id = g.slug;
+    sec.innerHTML = `<div class="group-head"><h2>${esc(g.title)}</h2>${openLink(cfg.file, g.slug)}</div>`;
+    if (g.body) sec.appendChild(renderMd(g.body));
+    const gEntry = { el: sec, text: (g.title + '\n' + g.body).toLowerCase(), children: [] };
+    for (const it of g.items) {
+      const d = document.createElement('details');
+      d.className = 'card'; d.id = it.slug;
+      d.innerHTML = `<summary><span>${esc(it.title)}</span>${openLink(cfg.file, it.slug)}</summary>`;
+      d.querySelector('.open').addEventListener('click', e => e.stopPropagation());
+      const cb = renderMd(it.body); cb.classList.add('card-body'); d.appendChild(cb);
+      sec.appendChild(d);
+      gEntry.children.push({ el: d, text: (it.title + '\n' + it.body).toLowerCase() });
+    }
+    entries.push(gEntry); body.appendChild(sec);
+  }
+
+  const filter = () => {
+    const q = (docQuery[id] = $('#doc-q').value).toLowerCase().trim();
+    let n = 0, total = 0;
+    for (const g of entries) {
+      const gHit = !q || g.text.includes(q);
+      let any = false;
+      for (const c of g.children) {
+        total++;
+        const hit = !q || gHit || c.text.includes(q);
+        c.el.hidden = !hit; if (hit) { any = true; n++; }
+        if (q) c.el.open = c.text.includes(q);
+      }
+      if (!g.children.length) { total++; if (gHit) n++; }
+      g.el.hidden = !(gHit || any);
+    }
+    $('#doc-count').textContent = q ? `${n} of ${total} match` : `${total} items`;
+  };
+  $('#doc-q').addEventListener('input', filter);
+  $('#doc-jump').addEventListener('change', e => { if (e.target.value) document.getElementById(e.target.value)?.scrollIntoView({ behavior: 'smooth' }); e.target.value = ''; });
+  $('#expand').addEventListener('click', e => {
+    const open = e.target.textContent === 'Expand all';
+    body.querySelectorAll('details.card:not([hidden])').forEach(d => (d.open = open));
+    e.target.textContent = open ? 'Collapse all' : 'Expand all';
+  });
+  filter();
+}
+
+/* ---------- Stand-alone viewer: ?doc=file.md[&section=slug] (opened in new tabs) ---------- */
+async function showViewer(app, file, slug) {
+  document.querySelector('nav').hidden = true;
+  const known = [BOOKMARKS_FILE, ...Object.values(DOCS).map(d => d.file)];
+  if (!known.includes(file)) { app.innerHTML = errorBox(new Error(`Unknown document: ${file}`)); return; }
+  let md;
+  try { md = await load(file); } catch (e) { app.innerHTML = errorBox(e); return; }
+  let out = md, label = file;
+  if (slug) {
+    const doc = parseSections(md);
+    const hit = doc.groups.find(g => g.slug === slug) || doc.groups.flatMap(g => g.items.map(i => ({ ...i, parent: g }))).find(i => i.slug === slug);
+    if (hit) { out = hit.raw; label = hit.parent ? `${file} › ${hit.parent.title} › ${hit.title}` : `${file} › ${hit.title}`; }
+    else out = `> Section \`${slug}\` not found — showing the whole file.\n\n` + md;
+  }
+  document.title = `${label} — OpenShift EX280 Notes`;
+  app.innerHTML = `<div class="viewer"><div class="crumbs"><a href="./">← All notes</a> · ${esc(label)}</div></div>`;
+  $('.viewer').appendChild(renderMd(out));
+}
+
+/* ---------- Shell: tabs, routing, theme ---------- */
+const app = $('#app');
+function route() {
+  const id = location.hash.slice(1) || 'bookmarks';
+  const tab = TABS.find(t => t.id === id) ? id : 'bookmarks';
+  document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.id === tab));
+  tab === 'bookmarks' ? showBookmarks(app) : showDoc(app, tab);
+}
+
+$('#tabs').innerHTML = TABS.map(t => `<button role="tab" data-id="${t.id}">${esc(t.title)}</button>`).join('');
+$('#tabs').addEventListener('click', e => { const id = e.target.dataset.id; if (id) location.hash = id; });
+
+const setTheme = t => { document.documentElement.dataset.theme = t; localStorage.setItem('theme', t); };
+setTheme(localStorage.getItem('theme') || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
+$('#theme').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) {
+    const s = $('input[type="search"]'); if (s) { e.preventDefault(); s.focus(); }
+  }
+});
+
+const params = new URLSearchParams(location.search);
+if (params.get('doc')) showViewer(app, params.get('doc'), params.get('section'));
+else { addEventListener('hashchange', route); route(); }
+</script>
+</body>
+</html>

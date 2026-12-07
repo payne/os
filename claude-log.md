@@ -1,0 +1,27 @@
+# Claude Interaction Log
+
+Every interaction with Claude in this repo, oldest first. Claude appends a new `##` entry for each request (see `CLAUDE.md`).
+
+## 2026-12-06 — Set up EX280 notes repo and GitHub Pages site
+
+### Prompt
+> Record all interactions with Claude in this folder to a markdown file both now and in the future.  This is a github repo that will hold notes about openshift and preparation for the ex280 exam as markdown files.   Create an index.html that looks nice for serving this repo as github pages.  Create markdown file of bookmarks, another markdown file of major concepts, another of commands I'll need to know and practice for ex280.  There should be javascript so index.html can pull in bookmarks allowing filtering and sorting.  The index.html should also pull in things from the markdown files and allow a click to open in _blank for each.
+
+### Response
+- Created `claude-log.md` (this file) and `CLAUDE.md`, which tells Claude to append an entry here for every future interaction.
+- `bookmarks.md`: one Markdown table (Title, URL, Category, Tags, Added, Notes) with 21 EX280/OpenShift/Kubernetes links.
+- `concepts.md`: major concepts grouped by EX280 domain (cluster basics, deploying apps, storage, reliability, updates, authn/authz, network security, non-HTTP services, self-service, operators, app security).
+- `commands.md`: `oc`/`helm`/YAML commands to practice, grouped by the same domains.
+- `index.html`: dark/light themed single page with tabs for Bookmarks, Concepts, Commands and Claude Log. Bookmarks can be filtered (text, category, tag chips) and sorted (title, category, date, domain); each card opens in a new tab. Docs are split into `##` sections and `###` cards with search, jump-to-section, expand/collapse, copy buttons on code blocks, and an "Open ↗" link that opens that section (or the whole file) in a new tab (`index.html?doc=<file>&section=<slug>`).
+- `.nojekyll` so GitHub Pages serves the `.md` files as-is; `README.md` with publish/preview steps.
+
+## 2026-12-06 — Verify bookmark links
+
+### Prompt
+> confirm that all of the bookmark links work
+
+### Response
+- Checked all 21 links in `bookmarks.md` with curl, headless Chromium, and (for docs.redhat.com, which blocks automated clients) a real Chrome browser.
+- 18 worked. 3 redhat.com training pages returned real 404s because Red Hat changed the URLs (dropped the `ex280-`/`do280-`/`do180-` prefixes). Replaced them with the current URLs and confirmed they load.
+- Updated the matching EX280 link in the `index.html` footer.
+- Noted in the bookmarks that the docs site opens the latest version (5.0) and the current EX280 is based on OpenShift 4.22.
