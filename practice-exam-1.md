@@ -1,6 +1,6 @@
-# EX280 Practice Exam
+# EX280 Practice Exam 1 — Foundations
 
-A hands-on practice exam in the style of EX280: 17 tasks to do on a real cluster in **3 hours**, no notes beyond the product docs and `oc … --help`. Start the timer, work through the tasks in order (later tasks build on earlier ones), and tick **Done** on each one you finish. Every task has a hidden **Solution** and a **Verify** card — try it yourself before opening them.
+Practice exam 1 of 3 ([how they differ](#exams)). A hands-on practice exam in the style of EX280: 17 tasks to do on a real cluster in **3 hours**, no notes beyond the product docs and `oc … --help`. Start the timer, work through the tasks in order (later tasks build on earlier ones), and tick **Done** on each one you finish. Every task has a hidden **Solution** and a **Verify** card — try it yourself before opening them.
 
 You need a practice OpenShift 4.14+ cluster where you can log in as `kubeadmin` (or another cluster-admin), for example OpenShift Local (CRC) or a DO280 lab. Do not use a shared or production cluster: Task 2 removes `kubeadmin`.
 

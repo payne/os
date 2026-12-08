@@ -237,6 +237,7 @@
   .burger .menu { left: 0; }
   .burger .menu a[aria-current="page"] { background: var(--accent-soft); }
   .burger .menu small { color: var(--muted); margin-left: auto; padding-left: 12px; }
+  .burger .menu a + a[href="#exam1"] { border-top: 1px solid var(--border); border-radius: 0 0 6px 6px; margin-top: 4px; }
 
   /* ---------- Practice exam ---------- */
   .exam-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; background: var(--panel); border: 1px solid var(--border);
@@ -277,7 +278,10 @@ const DOCS = {
   log:      { file: 'claude-log.md', title: 'Claude Log', blurb: 'Log of every interaction with Claude in this repo — newest first.', reverse: true },
   people:   { file: 'log.md',        title: 'Log',        blurb: 'Log written by people, not agents — newest first.', reverse: true },
   // menu: true → listed in the ☰ menu instead of the tab bar
-  exam:     { file: 'practice-exam.md', title: 'Practice exam', blurb: 'A hands-on, 3-hour EX280-style exam. Start the timer, do the tasks on a practice cluster, and open a task\'s Solution only after trying it.', menu: true, exam: true, hours: 3 },
+  exams:    { file: 'practice-exams.md',  title: 'Practice exams', blurb: 'How the three practice exams differ, which to take when, practice clusters, and practice exams elsewhere on the Internet.', menu: true, icon: 'ℹ️' },
+  exam1:    { file: 'practice-exam-1.md', title: 'Practice exam 1 — Foundations', blurb: 'Hands-on, 3 hours. Start the timer, do the tasks on a practice cluster, and open a task\'s Solution only after trying it.', menu: true, exam: true, hours: 3 },
+  exam2:    { file: 'practice-exam-2.md', title: 'Practice exam 2 — Applications and Networking', blurb: 'Hands-on, 3 hours. Start the timer, do the tasks on a practice cluster, and open a task\'s Solution only after trying it.', menu: true, exam: true, hours: 3 },
+  exam3:    { file: 'practice-exam-3.md', title: 'Practice exam 3 — Troubleshooting and Operations', blurb: 'Hands-on, 2 hours. Run the setup script, start the timer, and find each fault yourself before opening its Solution.', menu: true, exam: true, hours: 2 },
 };
 const HOME_URL = 'https://payne.github.io/os/';
 const REPO = 'payne/os';
@@ -1001,6 +1005,10 @@ const app = $('#app');
 const baseTitle = document.title;
 function route() {
   document.title = baseTitle;
+  if (location.hash === '#exam') {   // old URL of practice exam 1: keep links and saved progress working
+    if (!localStorage.getItem('exam:exam1') && localStorage.getItem('exam:exam')) localStorage.setItem('exam:exam1', localStorage.getItem('exam:exam'));
+    localStorage.removeItem('exam:exam'); location.replace('#exam1'); return;
+  }
   const [id, sub, mode, code] = (location.hash.slice(1) || 'bookmarks').split('/');
   const tab = id === 'bookmarks' || DOCS[id] ? id : 'bookmarks';
   drawBurger(tab);
@@ -1015,7 +1023,7 @@ function route() {
 
 /* ☰ menu: docs with menu: true (e.g. the practice exam) */
 function drawBurger(current) {
-  $('#burger-menu').innerHTML = MENU.map(m => `<a role="menuitem" href="#${m.id}" ${m.id === current ? 'aria-current="page"' : ''}>📝 ${esc(m.title)}${DOCS[m.id].hours ? `<small>${DOCS[m.id].hours} h</small>` : ''}</a>`).join('');
+  $('#burger-menu').innerHTML = MENU.map(m => `<a role="menuitem" href="#${m.id}" ${m.id === current ? 'aria-current="page"' : ''}>${DOCS[m.id].icon || '📝'} ${esc(m.title)}${DOCS[m.id].hours ? `<small>${DOCS[m.id].hours} h</small>` : ''}</a>`).join('');
 }
 const closeBurger = () => { const m = $('#burger-menu'); if (!m.hidden) { m.hidden = true; $('#burger').setAttribute('aria-expanded', 'false'); } };
 $('#burger').addEventListener('click', e => {

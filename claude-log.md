@@ -154,3 +154,18 @@ Every interaction with Claude in this repo, oldest first. Claude appends a new `
 - `sw.js`: added `practice-exam.md` to `PRECACHE`, bumped `VERSION` to `v2`.
 - Checked in headless Chromium on a local server: menu lists Practice exam, tab bar unchanged, 17 Done boxes, timer shows 3:00:00.
 - Files: `index.html`, `practice-exam.md`, `sw.js`, `CLAUDE.md`, `claude-log.md`.
+
+## 2026-12-08 — Three practice exams and a practice-exam information page
+
+### Prompt
+> There should be three practice exams and a practice exam information page that explains the differences between the practice exams and has a list of practice exams on the Internet (both free and for sale).
+
+### Response
+- **☰ menu** now lists: ℹ️ Practice exams (info page, `#exams`), then Practice exam 1, 2 and 3 (`#exam1`–`#exam3`), each showing its time limit.
+- `practice-exam.md` renamed to `practice-exam-1.md` (Foundations, 17 tasks, 3 h); old `#exam` links redirect to `#exam1`, and its saved timer and Done boxes move to `exam:exam1`.
+- **New `practice-exam-2.md`**, Applications and Networking (15 tasks, 3 h, project `orbit`). Its setup adds a second HTPasswd provider, `exam2-users`. Tasks: edit that provider's users (add, change a password, remove one with its identity), a custom role, Helm install/upgrade/rollback, Kustomize overlay, image streams and triggers, rollout strategy and rollback, PVC, service serving certificates, edge route, network policies that keep routes working, memory HPA, a Job, ClusterResourceQuota, Web Terminal operator with manual install-plan approval, and a service-account token. Tasks give requirements, not commands.
+- **New `practice-exam-3.md`**, Troubleshooting and Operations (15 tasks, **2 h**, project `atlas`). A setup script breaks the project 9 ways. Tasks: cluster health report, node services and kubelet logs, `oc adm inspect`, find a token in logs, and fix the wrong service targetPort, the deny-all policy (routes), the readiness probe, the quota-blocked deployment, the missing secret, the PVC with a nonexistent storage class, the node selector (label a node), the suspended CronJob with an impossible schedule, and the privileged SCC grant. Also a `pod-reader` cluster role and changing a route to HTTPS in place.
+- **New `practice-exams.md`**: table comparing the three exams (time, task count, focus, how much help), which to take when, practice clusters (OpenShift Local, Developer Sandbox, RHLS/DO280, own cluster), free practice exams (GitHub mock exams wejdross/ex-280-exam-prep, rrama1/ocp, awesome-redhat, aireddy73/EX280, Open Exam Prep, Web Asha, Red Hat community thread saying there's no official practice test), paid ones (RHLS/DO280, Pluralsight EX280 path and lab, five Udemy courses), and a warning about exam dumps. Found by web search; links checked with curl (Red Hat developer and Udemy pages refuse curl with 403; the Pluralsight lab URL returned 404, so the page links the Pluralsight learning path instead).
+- `index.html`: `DOCS` entries `exams`, `exam1`, `exam2`, `exam3` (`icon` and `hours` options, so exam 3's timer is 2 h). `sw.js`: the four files added to `PRECACHE`, `VERSION` → `v3`.
+- Checked in headless Chromium: the info page renders; exams have 17/15/15 Done boxes, timers 3:00:00/3:00:00/2:00:00; the menu lists all four.
+- Files: `index.html`, `sw.js`, `practice-exams.md`, `practice-exam-1.md` (renamed), `practice-exam-2.md`, `practice-exam-3.md`, `CLAUDE.md`, `claude-log.md`.
