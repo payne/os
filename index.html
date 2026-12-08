@@ -231,12 +231,34 @@
   .report .wrong-list button { border: 0; background: none; color: var(--link); font: inherit; padding: 0; cursor: pointer; text-align: left; }
   .report .note { color: var(--muted); font-size: 13px; margin: 0; }
   .group-head .gscore { color: var(--muted); font-size: 13px; margin-left: auto; }
+
+  /* ---------- Hamburger menu ---------- */
+  .burger { position: relative; }
+  .burger .menu { left: 0; }
+  .burger .menu a[aria-current="page"] { background: var(--accent-soft); }
+  .burger .menu small { color: var(--muted); margin-left: auto; padding-left: 12px; }
+
+  /* ---------- Practice exam ---------- */
+  .exam-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; background: var(--panel); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 10px 14px; margin-bottom: 14px; position: sticky; top: 70px; z-index: 5; box-shadow: var(--shadow); }
+  .static-header .exam-bar { top: 8px; }
+  .exam-bar .clock { font: 700 22px var(--mono); font-variant-numeric: tabular-nums; min-width: 6.5em; }
+  .exam-bar .clock.low { color: var(--accent); }
+  .exam-bar .done-count { color: var(--muted); font-size: 13px; margin-left: auto; }
+  .group-head .done-box { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--muted); cursor: pointer; white-space: nowrap; }
+  .group-head .done-box input { accent-color: #3fb950; width: 16px; height: 16px; }
+  .group.task-done > .group-head h2 { color: #3fb950; }
+  .group.task-done > .group-head h2::before { content: "✓ "; }
 </style>
 </head>
 <body>
 <div class="fork-ribbon"><a href="https://github.com/payne/os" target="_blank" rel="noopener">Fork me on GitHub</a></div>
 <header>
   <div class="bar">
+    <div class="burger" id="burger-wrap">
+      <button class="icon-btn" id="burger" aria-haspopup="menu" aria-expanded="false" aria-controls="burger-menu" title="Menu">☰</button>
+      <div class="menu" id="burger-menu" role="menu" hidden></div>
+    </div>
     <div class="brand" title="Back to the main page"><span class="ring"></span>OpenShift EX280 <small>study notes</small><span class="build" id="build"></span></div>
     <nav id="tabs" role="tablist"></nav>
     <button class="icon-btn" id="theme" title="Toggle light/dark">◐</button>
@@ -254,10 +276,13 @@ const DOCS = {
   commands: { file: 'commands.md',   title: 'Commands', blurb: 'Commands to know and practice — click a code block\'s Copy button to grab it.', quiz: 'commands-quiz.md' },
   log:      { file: 'claude-log.md', title: 'Claude Log', blurb: 'Log of every interaction with Claude in this repo — newest first.', reverse: true },
   people:   { file: 'log.md',        title: 'Log',        blurb: 'Log written by people, not agents — newest first.', reverse: true },
+  // menu: true → listed in the ☰ menu instead of the tab bar
+  exam:     { file: 'practice-exam.md', title: 'Practice exam', blurb: 'A hands-on, 3-hour EX280-style exam. Start the timer, do the tasks on a practice cluster, and open a task\'s Solution only after trying it.', menu: true, exam: true, hours: 3 },
 };
 const HOME_URL = 'https://payne.github.io/os/';
 const REPO = 'payne/os';
-const TABS = [{ id: 'bookmarks', title: 'Bookmarks' }, ...Object.entries(DOCS).map(([id, d]) => ({ id, title: d.title }))];
+const TABS = [{ id: 'bookmarks', title: 'Bookmarks' }, ...Object.entries(DOCS).filter(([, d]) => !d.menu).map(([id, d]) => ({ id, title: d.title }))];
+const MENU = Object.entries(DOCS).filter(([, d]) => d.menu).map(([id, d]) => ({ id, title: d.title }));
 
 /* ---------- Helpers ---------- */
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -438,6 +463,12 @@ async function showDoc(app, id) {
       <button class="icon-btn" id="expand">Expand all</button>
       <span class="count" id="doc-count"></span>
     </div>
+    ${cfg.exam ? `<div class="exam-bar" id="exam-bar">
+      <span class="clock" id="exam-clock" title="Time left"></span>
+      <button class="btn primary" id="exam-start"></button>
+      <button class="btn" id="exam-reset">Reset exam</button>
+      <span class="done-count" id="exam-done"></span>
+    </div>` : ''}
     <div id="doc-intro" class="intro"></div>
     <div id="doc-body"></div>`;
 
@@ -489,6 +520,62 @@ async function showDoc(app, id) {
     e.target.textContent = open ? 'Collapse all' : 'Expand all';
   });
   filter();
+  if (cfg.exam) examSetup(id, cfg, doc);
+}
+
+/* ---------- Practice exam: countdown timer + per-task Done boxes, saved in localStorage "exam:<doc id>" ----------
+   state: { start: ms | null (running since), used: ms (time used before the current run), done: { [task slug]: true } } */
+let examTick = null;
+const examKey = id => `exam:${id}`;
+function examSetup(id, cfg, doc) {
+  const load = () => { try { return JSON.parse(localStorage.getItem(examKey(id))) || {}; } catch { return {}; } };
+  const st = Object.assign({ start: null, used: 0, done: {} }, load());
+  const save = () => localStorage.setItem(examKey(id), JSON.stringify(st));
+  const total = (cfg.hours || 3) * 36e5;
+  const tasks = doc.groups.filter(g => /^task\b/i.test(g.title));
+  const used = () => st.used + (st.start ? Date.now() - st.start : 0);
+  const fmt = ms => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(s / 3600)}:${String(Math.floor(s / 60) % 60).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`; };
+
+  const draw = () => {
+    const left = total - used(), clock = $('#exam-clock'), btn = $('#exam-start');
+    if (!clock) { clearInterval(examTick); examTick = null; return; }   // navigated away
+    if (left <= 0 && st.start) { st.used = total; st.start = null; save(); }
+    clock.textContent = left <= 0 ? "Time's up" : fmt(left);
+    clock.classList.toggle('low', left < 15 * 6e4);
+    btn.textContent = left <= 0 ? 'Finished' : st.start ? 'Pause' : st.used ? 'Resume' : 'Start exam';
+    btn.disabled = left <= 0;
+    const n = tasks.filter(g => st.done[g.slug]).length;
+    $('#exam-done').textContent = `${n} of ${tasks.length} tasks done · pass ≈ ${Math.ceil(tasks.length * 0.7)}`;
+  };
+
+  for (const g of tasks) {
+    const sec = document.getElementById(g.slug); if (!sec) continue;
+    const box = document.createElement('label');
+    box.className = 'done-box'; box.title = 'Tick when every requirement of this task is met';
+    box.innerHTML = `<input type="checkbox" ${st.done[g.slug] ? 'checked' : ''}> Done`;
+    sec.querySelector('.group-head .open').before(box);
+    sec.classList.toggle('task-done', !!st.done[g.slug]);
+    box.querySelector('input').addEventListener('change', e => {
+      if (e.target.checked) st.done[g.slug] = true; else delete st.done[g.slug];
+      sec.classList.toggle('task-done', e.target.checked); save(); draw();
+    });
+  }
+  $('#exam-start').addEventListener('click', () => {
+    if (st.start) { st.used = used(); st.start = null; } else st.start = Date.now();
+    save(); draw();
+  });
+  let armed;
+  $('#exam-reset').addEventListener('click', e => {
+    if (!armed) {   // two-click confirm, like Reset progress on quizzes
+      e.target.textContent = 'Click again to reset timer and Done boxes';
+      armed = setTimeout(() => { armed = null; e.target.textContent = 'Reset exam'; }, 3000);
+      return;
+    }
+    clearTimeout(armed); localStorage.removeItem(examKey(id)); showDoc(app, id);
+  });
+  clearInterval(examTick);
+  examTick = setInterval(draw, 1000);
+  draw();
 }
 
 
@@ -915,7 +1002,8 @@ const baseTitle = document.title;
 function route() {
   document.title = baseTitle;
   const [id, sub, mode, code] = (location.hash.slice(1) || 'bookmarks').split('/');
-  const tab = TABS.find(t => t.id === id) ? id : 'bookmarks';
+  const tab = id === 'bookmarks' || DOCS[id] ? id : 'bookmarks';
+  drawBurger(tab);
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.id === tab));
   if (tab === 'bookmarks') {
     bmState.tags = new Set(sub === 'tags' && mode ? mode.split(',').map(t => decodeURIComponent(t).toLowerCase()).filter(Boolean) : []);
@@ -924,6 +1012,20 @@ function route() {
   else if (sub === 'quiz' && DOCS[tab].quiz) showQuiz(app, tab, mode === 'r' ? code || '' : '', mode === 'q' ? code || '' : '');
   else showDoc(app, tab);
 }
+
+/* ☰ menu: docs with menu: true (e.g. the practice exam) */
+function drawBurger(current) {
+  $('#burger-menu').innerHTML = MENU.map(m => `<a role="menuitem" href="#${m.id}" ${m.id === current ? 'aria-current="page"' : ''}>📝 ${esc(m.title)}${DOCS[m.id].hours ? `<small>${DOCS[m.id].hours} h</small>` : ''}</a>`).join('');
+}
+const closeBurger = () => { const m = $('#burger-menu'); if (!m.hidden) { m.hidden = true; $('#burger').setAttribute('aria-expanded', 'false'); } };
+$('#burger').addEventListener('click', e => {
+  e.stopPropagation();
+  const m = $('#burger-menu'); m.hidden = !m.hidden; $('#burger').setAttribute('aria-expanded', !m.hidden);
+  if (!m.hidden) m.querySelector('a')?.focus();
+});
+$('#burger-menu').addEventListener('click', e => { if (e.target.closest('a')) closeBurger(); });
+document.addEventListener('click', e => { if (!e.target.closest('#burger-wrap')) closeBurger(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeBurger(); });
 
 $('#tabs').innerHTML = TABS.map(t => `<button role="tab" data-id="${t.id}">${esc(t.title)}</button>`).join('');
 $('#tabs').addEventListener('click', e => { const id = e.target.dataset.id; if (id) location.hash = id; });

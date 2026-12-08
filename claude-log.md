@@ -141,3 +141,16 @@ Every interaction with Claude in this repo, oldest first. Claude appends a new `
 - Opening such a URL pre-selects those tags (router reads them into `bmState.tags`).
 - Tag filter changed from AND (`every`) to OR (`some`): a bookmark shows if it has any selected tag.
 - Changed: `index.html`.
+
+## 2026-12-08 — Hamburger menu and practice exam
+
+### Prompt
+> Add a hamburger menu to the site.  In this menu add the item practice exam.  Generate a practice exam.
+
+### Response
+- **Hamburger menu:** a ☰ button at the left of the header opens a dropdown (closes on outside click, Esc or choosing an item). It lists every `DOCS` entry marked `menu: true`; those docs stay out of the tab bar. Its first item is **Practice exam** (`#exam`).
+- **Practice exam** (`practice-exam.md`): 17 hands-on EX280-style tasks for a practice cluster, covering HTPasswd IdP, cluster-admin and kubeadmin removal, self-provisioner, groups and roles, quota and LimitRange, project template, deploy/expose, probes and resources, HPA, PVC-backed MySQL, ConfigMaps, an edge route with a custom cert, network policies, NodePort, SCC/anyuid, a service account with a CronJob, troubleshooting a broken app (from a setup script), and installing the File Integrity Operator. Each task has collapsed **Solution** and **Verify** cards. "Before you start" has the setup; "After the exam" explains scoring (70% ≈ 12/17) and cleanup.
+- **Exam page:** a sticky bar with a 3-hour countdown (Start / Pause / Resume, red under 15 min, "Time's up" at 0), a **Done** checkbox on every task heading (done tasks turn green) and a done count, all saved in `localStorage` `exam:exam`. **Reset exam** uses a two-click confirm.
+- `sw.js`: added `practice-exam.md` to `PRECACHE`, bumped `VERSION` to `v2`.
+- Checked in headless Chromium on a local server: menu lists Practice exam, tab bar unchanged, 17 Done boxes, timer shows 3:00:00.
+- Files: `index.html`, `practice-exam.md`, `sw.js`, `CLAUDE.md`, `claude-log.md`.

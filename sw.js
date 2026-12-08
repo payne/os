@@ -3,12 +3,12 @@
    cached copy when offline or when the network takes longer than NET_TIMEOUT. Every successful
    GET is cached, so anything you've opened once is available offline.
    Bump VERSION to force old caches to be dropped. */
-const VERSION = 'v1';
+const VERSION = 'v2';
 const CACHE = `ex280-${VERSION}`;
 const NET_TIMEOUT = 4000;
 const PRECACHE = [
   './', 'index.html', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
-  'bookmarks.md', 'concepts.md', 'commands.md', 'concepts-quiz.md', 'commands-quiz.md', 'claude-log.md', 'log.md',
+  'bookmarks.md', 'concepts.md', 'commands.md', 'concepts-quiz.md', 'commands-quiz.md', 'practice-exam.md', 'claude-log.md', 'log.md',
   'https://cdn.jsdelivr.net/npm/marked@12/marked.min.js',
 ];
 
