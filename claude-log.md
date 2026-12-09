@@ -169,3 +169,37 @@ Every interaction with Claude in this repo, oldest first. Claude appends a new `
 - `index.html`: `DOCS` entries `exams`, `exam1`, `exam2`, `exam3` (`icon` and `hours` options, so exam 3's timer is 2 h). `sw.js`: the four files added to `PRECACHE`, `VERSION` → `v3`.
 - Checked in headless Chromium: the info page renders; exams have 17/15/15 Done boxes, timers 3:00:00/3:00:00/2:00:00; the menu lists all four.
 - Files: `index.html`, `sw.js`, `practice-exams.md`, `practice-exam-1.md` (renamed), `practice-exam-2.md`, `practice-exam-3.md`, `CLAUDE.md`, `claude-log.md`.
+
+## 2026-12-09 — Where the red-circle favicon comes from
+
+### Prompt
+> The browser tab of payne.github.io/os has a favicon that is a red circle.  What file is this from?
+
+### Response
+- The favicon isn't a separate file: it's an inline SVG data URI in `index.html` line 7 (`<link rel="icon" href="data:image/svg+xml,...">`), a red (`#ee0000`) ring, r=42, stroke-width 14.
+- Noted that `icons/icon.svg`, `icon-192.png` and `icon-512.png` are used for the PWA manifest and apple-touch-icon, not the tab favicon.
+- No files changed except this log.
+
+## 2026-12-09 — Can CRC (OpenShift Local) run the practice exams?
+
+### Prompt
+> Can I use CRC from RedHat to work the practice exams?
+
+### Response
+- Yes: all three practice exams work on Red Hat OpenShift Local (CRC) with the default `openshift` preset (not `microshift`). Login is `oc login -u kubeadmin https://api.crc.testing:6443`.
+- Caveats from checking the exam files: CRC turns cluster monitoring off by default, so the HPA tasks (Exam 1 Task 8, Exam 2 Task 11) show `<unknown>` and `oc adm top` (Exam 3) fails. To fix, run `crc config set enable-cluster-monitoring true` and give CRC about 14 GiB+ RAM.
+- Other notes: single node (it carries the worker role, so Exam 3's node-label fix works; RWO/same-node is fine); Exam 1 deleting `kubeadmin` can be undone with `~/.crc/machines/crc/kubeconfig` (system:admin) or by recreating the cluster with `crc delete && crc start`; no node drain or RWX practice.
+- No files changed except this log.
+
+## 2026-12-09 — "Where to practice" page
+
+### Prompt
+> Add this information to the app and link to it with a choice called "Where to practice" under the hamburger menu that holds links to the practice exams.  In addition to this information about using CRC talk about other places to practice.  Include things that don't cost money and those that do cost money (along with estimated prices).
+
+### Response
+- Added `where-to-practice.md`: quick comparison table; OpenShift Local (CRC) setup and exam-specific notes (monitoring off by default, recovering after Exam 1 deletes `kubeadmin`, single node, storage class, resets); free options (Developer Sandbox, Red Hat interactive labs, OKD, 60-day OpenShift trial via Assisted Installer); paid options with estimated USD prices (home lab, rented dedicated server, self-managed cloud install, ROSA, ARO, Red Hat Learning Subscription / DO280 and the EX280 exam, Pluralsight / Udemy); "Which to choose".
+- Prices checked by web search (AWS ROSA pricing page, Azure ARO pricing page, Red Hat OpenShift Local docs, reseller listings for RHLS); the rest are estimates and are labelled as such.
+- `index.html`: new `practice` doc in `DOCS` (`menu: true`, icon 🖥️), listed in the ☰ menu after "Practice exams" (`#practice`).
+- `sw.js`: added `where-to-practice.md` to `PRECACHE`, bumped `VERSION` to `v4`.
+- `practice-exams.md`: "A cluster to practice on" links to the new page.
+- `CLAUDE.md`: added the new file to the repo-layout table.

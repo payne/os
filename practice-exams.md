@@ -22,6 +22,8 @@ All three work on a fresh cluster and don't depend on each other. Exam 1 deletes
 
 ## A cluster to practice on
 
+For setting up OpenShift Local (CRC) for these exams, and more free and paid options with estimated prices, see [Where to practice](#practice).
+
 | Option | Cost | Notes |
 |--------|------|-------|
 | [Red Hat OpenShift Local](https://developers.redhat.com/products/openshift-local/overview) (formerly CodeReady Containers, CRC) | Free (Red Hat developer account) | Single-node cluster on your laptop with cluster-admin. Enough for nearly every task here; needs a lot of RAM. Node-maintenance tasks need a multi-node cluster |
